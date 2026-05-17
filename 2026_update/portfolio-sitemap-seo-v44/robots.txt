@@ -1,0 +1,12 @@
+# robots.txt — enzoravo.com
+# Permite a todos los crawlers indexar el sitio público.
+# Bloquea solo recursos administrativos o de servicio.
+
+User-agent: *
+Allow: /
+
+# Bloquear el handler PHP del formulario para que no se indexe
+Disallow: /modal/
+
+# Ubicación del sitemap (generado automáticamente por Astro)
+Sitemap: https://www.enzoravo.com/sitemap-index.xml

@@ -1,0 +1,161 @@
+---
+// /work/[slug] — página detalle por proyecto (EN).
+// Genera una página estática por cada proyecto en projects[]
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import WorkGallery from '../../components/WorkGallery.astro';
+import WorkVideo from '../../components/WorkVideo.astro';
+import LinkIcon from '../../components/LinkIcon.astro';
+import { useTranslations } from '../../i18n/ui';
+import { projects, getAdjacentProjects, type Project } from '../../data/work-data';
+
+export async function getStaticPaths() {
+  return projects.map(p => ({
+    params: { slug: p.slug },
+    props: { project: p },
+  }));
+}
+
+interface Props { project: Project; }
+const { project } = Astro.props;
+
+const lang = 'en';
+const t = useTranslations(lang);
+
+const STATUS_LABELS: Record<string, string> = {
+  published:    'Published',
+  available:    'Available',
+  archived:     'Archived',
+  prototype:    'Prototype',
+  in_progress:  'In Progress',
+};
+
+const { prev, next } = getAdjacentProjects(project.slug);
+
+const title = `${project.title} · Work · Vincenzo Ravo`;
+const description = project.summary_en;
+---
+
+<BaseLayout lang={lang} title={title} description={description}>
+
+  <main class="project-page">
+
+    <!-- Back link -->
+    <a href="/work/" class="project-back">← {t.work.back_to_work}</a>
+
+    <!-- ============== HERO ============== -->
+    <section class="project-hero">
+      <div class="project-hero__meta">
+        <span class={`project-hero__status project-hero__status--${project.status}`}>
+          <span class="project-hero__status-dot" aria-hidden="true"></span>
+          {STATUS_LABELS[project.status]} · {project.year}
+        </span>
+      </div>
+      <h1 class="project-hero__title">{project.title}</h1>
+      <p class="project-hero__type">{project.type_en}</p>
+    </section>
+
+    <!-- ============== GALLERY ============== -->
+    <WorkGallery project={project} lang={lang} />
+
+    <!-- ============== CONTENT ============== -->
+    <div class="project-layout">
+
+      <!-- Main: descripción larga -->
+      <div class="project-main">
+        <section class="project-section">
+          <p class="project-section__eyebrow">{t.work.about_project}</p>
+          {project.description_en.map(p => (
+            <p class="project-paragraph">{p}</p>
+          ))}
+        </section>
+      </div>
+
+      <!-- Aside: stack + links -->
+      <aside class="project-aside">
+        <div class="project-aside__block">
+          <p class="project-aside__label">{t.work.stack_label}</p>
+          <div class="project-aside__stack">
+            {project.stack.map(s => <span>{s}</span>)}
+          </div>
+        </div>
+
+        {project.links.length > 0 && (
+          <div class="project-aside__block">
+            <p class="project-aside__label">{t.work.links_label}</p>
+            <ul class="project-aside__links">
+              {project.links.map(link => (
+                <li>
+                  <a href={link.url} target="_blank" rel="noopener">
+                    <LinkIcon kind={link.kind} />
+                    <span>{link.label_en}</span>
+                    <span aria-hidden="true" class="link-arrow">↗</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        {project.badges && project.badges.length > 0 && (
+          <div class="project-aside__block">
+            <p class="project-aside__label">{t.work.badges_label}</p>
+            <ul class="project-aside__badges">
+              {project.badges.map(badge => (
+                <li>
+                  <a href={badge.url} target="_blank" rel="noopener" aria-label={badge.label_en}>
+                    <img
+                      src={badge.image_url}
+                      alt={badge.label_en}
+                      width={badge.image_width}
+                      height={badge.image_height}
+                      loading="lazy"
+                    />
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        <div class="project-aside__block">
+          <p class="project-aside__label">{t.work.details_label}</p>
+          <dl class="project-aside__details">
+            <dt>{t.work.year_label}</dt><dd>{project.year}</dd>
+            <dt>{t.work.category_label}</dt><dd class="project-aside__category">{project.category}</dd>
+          </dl>
+        </div>
+      </aside>
+
+    </div>
+
+    <!-- ============== VIDEO (if any) ============== -->
+    {project.video_url && (
+      <WorkVideo
+        url={project.video_url}
+        lang={lang}
+        eyebrowLabel={t.work.video_eyebrow}
+        titleLabel={t.work.video_title}
+        playLabel={t.work.video_play}
+      />
+    )}
+
+    <!-- ============== NAV (prev / next) ============== -->
+    <nav class="project-nav" aria-label="Project navigation">
+      {prev ? (
+        <a href={`/work/${prev.slug}/`} class="project-nav__link project-nav__link--prev">
+          <span class="project-nav__direction">← {t.work.previous}</span>
+          <span class="project-nav__title">{prev.title}</span>
+        </a>
+      ) : <span></span>}
+
+      {next ? (
+        <a href={`/work/${next.slug}/`} class="project-nav__link project-nav__link--next">
+          <span class="project-nav__direction">{t.work.next} →</span>
+          <span class="project-nav__title">{next.title}</span>
+        </a>
+      ) : <span></span>}
+    </nav>
+
+  </main>
+
+</BaseLayout>

@@ -1,0 +1,246 @@
+---
+// CodeTyper.astro — widget de tipeo de código en /about.
+// Comportamiento: 1 snippet por carga de página, evita repetir el último
+// (mismo patrón que el headline/footer rotativos).
+//
+// Pintamos el snippet "tokenizado" en el HTML desde el SSR — eso da:
+//   1. Un texto plano legible para crawlers y para usuarios sin JS.
+//   2. Tokens con clases CSS para que la animación de typing pueda revelar
+//      letra por letra usando width/clip, sin tener que parsear JS-side.
+import type { CodeSnippet } from '../data/code-snippets';
+import { codeSnippets } from '../data/code-snippets';
+
+// SSR: elegir snippet inicial al azar
+const initial = codeSnippets[Math.floor(Math.random() * codeSnippets.length)];
+
+// Función de tokenización simple por lenguaje. No es un parser real;
+// es una heurística por regex que cubre el 90% de los casos de los snippets.
+type Token = { kind: 'comment' | 'keyword' | 'string' | 'type' | 'plain' | 'number'; text: string };
+
+const KEYWORDS: Record<string, RegExp> = {
+  csharp: /\b(public|private|protected|internal|static|async|await|var|new|return|if|else|switch|case|for|foreach|while|using|class|interface|namespace|void|null|true|false|throw|try|catch|finally|this|base|in|out|ref|is|as|typeof|nameof|default|operator|implicit|explicit|readonly|const|partial|abstract|override|virtual|sealed|record|init)\b/g,
+  cpp:    /\b(void|int|float|double|bool|char|const|static|auto|struct|class|public|private|protected|virtual|override|return|if|else|switch|case|for|while|do|new|delete|nullptr|true|false|this|template|typename|namespace|using|TArray|FString|UPROPERTY|UFUNCTION|UCLASS|USTRUCT)\b/g,
+  sql:    /\b(SELECT|FROM|WHERE|AND|OR|NOT|JOIN|LEFT|RIGHT|INNER|OUTER|ON|GROUP|BY|ORDER|HAVING|AS|WITH|UNION|ALL|INSERT|UPDATE|DELETE|SET|VALUES|INTO|CREATE|ALTER|DROP|PROCEDURE|FUNCTION|RETURN|RETURNS|DECLARE|BEGIN|END|IF|ELSE|TRY|CATCH|THROW|CASE|WHEN|THEN|OVER|PARTITION|CAST|CONVERT|REPLACE|CONCAT|SUM|COUNT|AVG|MIN|MAX|NOCOUNT|CROSS|APPLY)\b/gi,
+  vbnet:  /\b(Public|Private|Protected|Friend|Shared|Function|Sub|End|Return|If|Then|Else|ElseIf|For|Each|In|To|While|Do|Loop|Select|Case|Try|Catch|Finally|Throw|Dim|As|New|Nothing|True|False|Me|Class|Module|Interface|Imports|Namespace|Using|With|And|Or|Not|Is|TypeOf|Of|Optional|ByVal|ByRef|Property|Get|Implements|Inherits)\b/g,
+};
+
+function tokenize(snippet: CodeSnippet): Token[] {
+  const tokens: Token[] = [];
+  const lines = snippet.code.split('\n');
+  const keywordRe = KEYWORDS[snippet.language];
+
+  for (let li = 0; li < lines.length; li++) {
+    const line = lines[li];
+    let pos = 0;
+
+    // 1) Comments at end / start of line
+    const commentMatch = (() => {
+      if (snippet.language === 'sql') return /--.*$/.exec(line);
+      if (snippet.language === 'vbnet') return /'.*$/.exec(line);
+      return /\/\/.*$/.exec(line); // cpp + csharp
+    })();
+
+    const codeEnd = commentMatch ? commentMatch.index : line.length;
+    const codePart = line.slice(0, codeEnd);
+
+    // 2) Walk codePart pulling strings / keywords / plain
+    let cursor = 0;
+    while (cursor < codePart.length) {
+      const stringRe = /"([^"\\]|\\.)*"|'([^'\\]|\\.)*'/y;
+      stringRe.lastIndex = cursor;
+      const sm = stringRe.exec(codePart);
+      if (sm && sm.index === cursor) {
+        tokens.push({ kind: 'string', text: sm[0] });
+        cursor += sm[0].length;
+        continue;
+      }
+
+      // Keyword match starting exactly at cursor
+      if (keywordRe) {
+        keywordRe.lastIndex = cursor;
+        const km = keywordRe.exec(codePart);
+        if (km && km.index === cursor) {
+          tokens.push({ kind: 'keyword', text: km[0] });
+          cursor += km[0].length;
+          continue;
+        }
+      }
+
+      // Number
+      const numRe = /\d+(\.\d+)?/y;
+      numRe.lastIndex = cursor;
+      const nm = numRe.exec(codePart);
+      if (nm && nm.index === cursor) {
+        tokens.push({ kind: 'number', text: nm[0] });
+        cursor += nm[0].length;
+        continue;
+      }
+
+      // Find next stop position
+      let next = cursor + 1;
+      while (next < codePart.length) {
+        const c = codePart[next];
+        if (c === '"' || c === "'" || /\d/.test(c)) break;
+        if (/[A-Za-z_]/.test(c) && (next === 0 || !/[A-Za-z0-9_]/.test(codePart[next - 1]))) {
+          // possible keyword start
+          if (keywordRe) {
+            keywordRe.lastIndex = next;
+            const km = keywordRe.exec(codePart);
+            if (km && km.index === next) break;
+          }
+        }
+        next++;
+      }
+      tokens.push({ kind: 'plain', text: codePart.slice(cursor, next) });
+      cursor = next;
+    }
+
+    if (commentMatch) {
+      tokens.push({ kind: 'comment', text: commentMatch[0] });
+    }
+
+    if (li < lines.length - 1) {
+      tokens.push({ kind: 'plain', text: '\n' });
+    }
+  }
+
+  return tokens;
+}
+
+// Pre-tokenizar todos los snippets en build, así el cliente no necesita parser
+const allTokenized = codeSnippets.map(s => ({
+  filename: s.filename,
+  language: s.language,
+  tokens: tokenize(s),
+}));
+const initialIndex = codeSnippets.indexOf(initial);
+---
+
+<div class="codetyper" data-snippets={JSON.stringify(allTokenized)} data-initial={initialIndex}>
+  <div class="codetyper__bar">
+    <span class="codetyper__dot codetyper__dot--r"></span>
+    <span class="codetyper__dot codetyper__dot--y"></span>
+    <span class="codetyper__dot codetyper__dot--g"></span>
+    <span class="codetyper__filename" id="codetyper-filename">{initial.filename}</span>
+  </div>
+  <pre class="codetyper__code"><code id="codetyper-code">{
+    /* render initial tokens for SSR (visible without JS) */
+    allTokenized[initialIndex].tokens.map(tok =>
+      tok.kind === 'plain' ? tok.text : <span class={`tk tk--${tok.kind}`}>{tok.text}</span>
+    )
+  }</code><span class="codetyper__cursor" aria-hidden="true">▍</span></pre>
+</div>
+
+<script>
+  type TokenLike = { kind: string; text: string };
+  type Tokenized = { filename: string; language: string; tokens: TokenLike[] };
+
+  const root = document.querySelector<HTMLElement>('.codetyper');
+  if (root) {
+    const data: Tokenized[] = JSON.parse(root.getAttribute('data-snippets') || '[]');
+    const initialIdx = parseInt(root.getAttribute('data-initial') || '0', 10);
+    const code = document.getElementById('codetyper-code');
+    const filenameEl = document.getElementById('codetyper-filename');
+    const STORAGE_KEY = 'vr-last-snippet';
+
+    if (data.length > 1 && code && filenameEl) {
+      // Pick a snippet that's not the SSR-rendered one and not the last shown
+      let lastIdx = initialIdx;
+      try {
+        const stored = sessionStorage.getItem(STORAGE_KEY);
+        if (stored !== null) lastIdx = parseInt(stored, 10);
+      } catch (e) {}
+
+      let nextIdx = Math.floor(Math.random() * data.length);
+      let tries = 0;
+      while ((nextIdx === lastIdx || nextIdx === initialIdx) && tries < 5) {
+        nextIdx = Math.floor(Math.random() * data.length);
+        tries++;
+      }
+      try { sessionStorage.setItem(STORAGE_KEY, String(nextIdx)); } catch (e) {}
+
+      const target = data[nextIdx];
+      const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      // Function to render tokens fully (no animation)
+      const renderFull = (tokens: TokenLike[]) => {
+        code.innerHTML = '';
+        for (const tok of tokens) {
+          if (tok.kind === 'plain') {
+            code.appendChild(document.createTextNode(tok.text));
+          } else {
+            const span = document.createElement('span');
+            span.className = `tk tk--${tok.kind}`;
+            span.textContent = tok.text;
+            code.appendChild(span);
+          }
+        }
+      };
+
+      if (prefersReduced) {
+        // Accesibilidad: cambiar de una sin animación
+        filenameEl.textContent = target.filename;
+        renderFull(target.tokens);
+      } else {
+        // Animación: limpiar, tipear letra por letra respetando los tokens
+        filenameEl.textContent = target.filename;
+        code.innerHTML = '';
+
+        // Build a queue of [char, kind] entries
+        type Step = { char: string; kind: string };
+        const steps: Step[] = [];
+        for (const tok of target.tokens) {
+          for (const ch of tok.text) {
+            steps.push({ char: ch, kind: tok.kind });
+          }
+        }
+
+        // Pre-create container spans by token to keep highlighting consistent
+        let currentSpan: HTMLSpanElement | null = null;
+        let currentKind = '';
+        const speed = 40; // ms per char (your choice)
+        const startDelay = 250;
+        let i = 0;
+
+        const tick = () => {
+          if (i >= steps.length) return;
+          const step = steps[i];
+
+          if (step.char === '\n') {
+            code.appendChild(document.createTextNode('\n'));
+            currentSpan = null;
+            currentKind = '';
+          } else if (step.kind === 'plain') {
+            // Append to last text node or create one
+            const last = code.lastChild;
+            if (last && last.nodeType === Node.TEXT_NODE && currentKind === 'plain') {
+              (last as Text).appendData(step.char);
+            } else {
+              code.appendChild(document.createTextNode(step.char));
+              currentKind = 'plain';
+              currentSpan = null;
+            }
+          } else {
+            // Token con clase
+            if (!currentSpan || currentKind !== step.kind) {
+              currentSpan = document.createElement('span');
+              currentSpan.className = `tk tk--${step.kind}`;
+              code.appendChild(currentSpan);
+              currentKind = step.kind;
+            }
+            currentSpan.appendChild(document.createTextNode(step.char));
+          }
+
+          i++;
+          // Variabilidad humana sutil: pausa más larga en saltos de línea y puntuación
+          const next = step.char === '\n' ? speed * 2.5
+                     : (step.char === ' ' && Math.random() < 0.15) ? speed * 1.5
+                     : speed;
+          setTimeout(tick, next);
+        };
+
+        setTimeout(tick, startDelay);
+      }
+    }
+  }
+</script>

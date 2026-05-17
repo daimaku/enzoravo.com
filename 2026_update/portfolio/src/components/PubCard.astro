@@ -1,0 +1,81 @@
+---
+// PubCard.astro — card de publicación. Variantes por plataforma:
+//   featured   → 2 columnas, layout horizontal con imagen ancha (Dynamic Map Loader)
+//   steam      → banner horizontal arriba, texto abajo
+//   googleplay → ícono cuadrado a la izquierda, texto a la derecha
+import type { Publication, PubPlatform } from '../data/resume-data';
+import type { Lang } from '../i18n/ui';
+
+interface Props {
+  pub: Publication;
+  lang: Lang;
+  /** Map de label por plataforma. Cada card elige el suyo según pub.platform. */
+  viewLabels: Record<PubPlatform, string>;
+}
+
+const { pub, lang, viewLabels } = Astro.props;
+const viewLabel = viewLabels[pub.platform];
+
+const description = lang === 'en' ? pub.description_en : pub.description_es;
+const type = lang === 'en' ? pub.type_en : pub.type_es;
+
+// Mapeo plataforma → label visible
+const platformLabel: Record<PubPlatform, string> = {
+  steam:      'Steam',
+  googleplay: 'Google Play',
+  fab:        'Fab Marketplace',
+  web:        'Web',
+};
+
+// SVG inline minimal por plataforma
+const platformIcon: Record<PubPlatform, string> = {
+  steam:      '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M11.979 0C5.678 0 .511 4.86.022 11.037l6.432 2.658c.545-.371 1.203-.59 1.912-.59.063 0 .125.004.188.006l2.861-4.142V8.91c0-2.495 2.028-4.524 4.524-4.524s4.524 2.029 4.524 4.524-2.029 4.524-4.524 4.524h-.105l-4.076 2.911c0 .052.004.105.004.159 0 1.875-1.515 3.396-3.39 3.396-1.635 0-3.016-1.173-3.331-2.727L.436 15.27C1.862 20.307 6.486 24 11.979 24c6.627 0 11.999-5.373 11.999-12S18.605 0 11.979 0zM7.54 18.21l-1.473-.61c.262.543.714.999 1.314 1.25 1.297.539 2.793-.076 3.332-1.375.263-.63.264-1.319.005-1.949s-.75-1.121-1.377-1.383c-.624-.26-1.29-.249-1.878-.03l1.523.63c.956.4 1.409 1.5 1.009 2.456-.397.957-1.497 1.41-2.454 1.012H7.54zm11.415-9.303c0-1.662-1.353-3.015-3.015-3.015-1.665 0-3.015 1.353-3.015 3.015 0 1.665 1.35 3.015 3.015 3.015 1.663 0 3.015-1.35 3.015-3.015zm-5.273-.005c0-1.252 1.013-2.266 2.265-2.266 1.249 0 2.266 1.014 2.266 2.266 0 1.251-1.017 2.265-2.266 2.265-1.253 0-2.265-1.014-2.265-2.265z"/></svg>',
+  googleplay: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3.609 1.814 13.792 12 3.61 22.186a.996.996 0 0 1-.61-.92V2.734a1 1 0 0 1 .609-.92zm10.89 10.892 2.302 2.302-10.937 6.333 8.635-8.635zm3.199-3.198 2.807 1.626a1 1 0 0 1 0 1.732l-2.808 1.626L15.119 12l2.579-2.492zM5.864 2.658l10.937 6.332-2.302 2.302L5.864 2.658z"/></svg>',
+  fab:        '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 3h18v4H7v4h11v4H7v6H3V3z"/></svg>',
+  web:        '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.373 0 0 5.373 0 12s5.373 12 12 12 12-5.373 12-12S18.627 0 12 0zm-1 18h-2v-7h2v7zm-1-8.5a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm10 8.5h-7V9h7v9z"/></svg>',
+};
+
+const isFeatured = pub.featured;
+const isApp = pub.platform === 'googleplay';
+
+// Path absoluto a la imagen (vive en /public/img/work/<file>)
+const imgPath = pub.image ? `/img/work/${pub.image}` : null;
+---
+
+<article class={`pub pub--${pub.platform} ${isFeatured ? 'pub--featured' : ''} ${isApp ? 'pub--app' : ''}`}>
+  {imgPath && (
+    <div class="pub__media">
+      <img
+        src={imgPath}
+        alt={pub.title}
+        loading="lazy"
+        data-src={imgPath}
+        onerror="console.warn('[PubCard] Image failed to load:', this.dataset.src); this.style.display='none'; this.parentElement.classList.add('pub__media--fallback');"
+      />
+      <span class="pub__media-fallback" aria-hidden="true">{pub.title.split(' ').map(w => w[0]).join('').slice(0,2).toUpperCase()}</span>
+    </div>
+  )}
+
+  <div class="pub__body">
+    <div class="pub__platform">
+      <span class="pub__platform-icon" aria-hidden="true" set:html={platformIcon[pub.platform]} />
+      <span>{platformLabel[pub.platform]}</span>
+      <span class="pub__platform-sep">·</span>
+      <span>{pub.year}</span>
+    </div>
+
+    <h3 class="pub__title">{pub.title}</h3>
+    <p class="pub__type">{type}</p>
+    <p class="pub__desc">{description}</p>
+
+    {pub.stack && pub.stack.length > 0 && (
+      <div class="pub__stack">
+        {pub.stack.map(s => <span>{s}</span>)}
+      </div>
+    )}
+
+    <a href={pub.url} target="_blank" rel="noopener" class="pub__view">
+      {viewLabel} →
+    </a>
+  </div>
+</article>

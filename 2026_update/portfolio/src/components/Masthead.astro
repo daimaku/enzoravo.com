@@ -1,0 +1,36 @@
+---
+// Masthead.astro — header tipo revista.
+// Tres columnas: marca | estado central | idioma + fecha.
+import Brand from './Brand.astro';
+import type { Lang } from '../i18n/ui';
+import { useTranslations } from '../i18n/ui';
+
+interface Props { lang: Lang; }
+const { lang } = Astro.props;
+const t = useTranslations(lang);
+
+// Mes/año en el idioma del visitante. Calculado en build time.
+const now = new Date();
+const monthFmt = new Intl.DateTimeFormat(lang === 'en' ? 'en-US' : 'es-AR', {
+  month: 'long',
+  year: 'numeric',
+});
+const monthYear = monthFmt.format(now);
+const homeHref = lang === 'en' ? '/' : '/es/';
+---
+
+<header class="masthead">
+  <Brand lang={lang} />
+
+  <div class="status">
+    <span>{t.masthead.currentlyLabel}</span>
+    <span class="status__primary">{t.masthead.currentlyValue}</span>
+  </div>
+
+  <div class="masthead-end">
+    <a href={homeHref} class="lang active">{t.masthead.langLabel}</a>
+    <span aria-hidden="true"> · </span>
+    <a href={t.masthead.langSwitchHref} class="lang">{t.masthead.langSwitchLabel}</a>
+    <span class="masthead-end__date">{monthYear}</span>
+  </div>
+</header>

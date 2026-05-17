@@ -1,0 +1,175 @@
+---
+// WorkGallery.astro — galería de imágenes para /work/[slug].
+// Funcionalidad:
+//   - Grilla de thumbnails con preview principal arriba
+//   - Click en thumbnail cambia la imagen principal
+//   - Click en imagen principal abre lightbox <dialog>
+//   - Navegación con teclado en lightbox (← → Esc)
+//   - Fallback elegante si las imágenes no cargan
+import type { Project } from '../data/work-data';
+import type { Lang } from '../i18n/ui';
+
+interface Props {
+  project: Project;
+  lang: Lang;
+}
+
+const { project, lang } = Astro.props;
+
+// Compongo la lista completa de imágenes — cover primero, después screenshots
+const allImages = [
+  `/img/work/${project.slug}/cover.jpg`,
+  ...project.screenshots.map(s => `/img/work/${project.slug}/${s}`),
+];
+---
+
+{allImages.length > 0 && (
+  <section class="gallery">
+    <!-- Imagen principal grande -->
+    <div class="gallery__main">
+      <button
+        type="button"
+        class="gallery__main-btn"
+        data-gallery-trigger
+        aria-label={lang === 'en' ? 'Open image in lightbox' : 'Abrir imagen en lightbox'}
+      >
+        <img
+          src={allImages[0]}
+          alt={project.title}
+          id="gallery-main-img"
+          data-gallery-images={JSON.stringify(allImages)}
+          onerror="this.style.display='none';this.parentElement.classList.add('gallery__main-btn--fallback')"
+        />
+        <span class="gallery__main-fallback" aria-hidden="true">
+          {project.title.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase()}
+        </span>
+        <span class="gallery__zoom-hint" aria-hidden="true">⊕</span>
+      </button>
+    </div>
+
+    <!-- Thumbnails -->
+    {allImages.length > 1 && (
+      <div class="gallery__thumbs">
+        {allImages.map((img, idx) => (
+          <button
+            type="button"
+            class={`gallery__thumb ${idx === 0 ? 'gallery__thumb--active' : ''}`}
+            data-gallery-thumb={idx}
+            aria-label={`${lang === 'en' ? 'Show image' : 'Mostrar imagen'} ${idx + 1}`}
+          >
+            <img
+              src={img}
+              alt=""
+              loading="lazy"
+              onerror="this.style.display='none';this.parentElement.classList.add('gallery__thumb--fallback')"
+            />
+            <span class="gallery__thumb-num" aria-hidden="true">{String(idx + 1).padStart(2, '0')}</span>
+          </button>
+        ))}
+      </div>
+    )}
+
+    <!-- Lightbox modal -->
+    <dialog id="gallery-lightbox" class="gallery-lightbox" aria-label={lang === 'en' ? 'Image lightbox' : 'Imagen lightbox'}>
+      <button class="gallery-lightbox__close" aria-label={lang === 'en' ? 'Close' : 'Cerrar'} type="button">×</button>
+      <button class="gallery-lightbox__nav gallery-lightbox__nav--prev" aria-label={lang === 'en' ? 'Previous' : 'Anterior'} type="button">‹</button>
+      <button class="gallery-lightbox__nav gallery-lightbox__nav--next" aria-label={lang === 'en' ? 'Next' : 'Siguiente'} type="button">›</button>
+      <div class="gallery-lightbox__figure">
+        <img id="gallery-lightbox-img" src="" alt="" />
+        <div class="gallery-lightbox__counter" id="gallery-lightbox-counter"></div>
+      </div>
+    </dialog>
+  </section>
+)}
+
+<script>
+  const mainImg = document.getElementById('gallery-main-img') as HTMLImageElement | null;
+  const trigger = document.querySelector<HTMLButtonElement>('[data-gallery-trigger]');
+  const thumbs = document.querySelectorAll<HTMLButtonElement>('[data-gallery-thumb]');
+  const dialog = document.getElementById('gallery-lightbox') as HTMLDialogElement | null;
+  const lightboxImg = document.getElementById('gallery-lightbox-img') as HTMLImageElement | null;
+  const counter = document.getElementById('gallery-lightbox-counter');
+  const closeBtn = dialog?.querySelector('.gallery-lightbox__close');
+  const prevBtn = dialog?.querySelector('.gallery-lightbox__nav--prev');
+  const nextBtn = dialog?.querySelector('.gallery-lightbox__nav--next');
+
+  if (!mainImg || !dialog || !lightboxImg) {
+    // Galería no renderizada
+  } else {
+    let images: string[] = [];
+    try {
+      images = JSON.parse(mainImg.getAttribute('data-gallery-images') || '[]');
+    } catch {
+      images = [];
+    }
+    let currentIdx = 0;
+
+    function showImage(idx: number) {
+      if (idx < 0 || idx >= images.length) return;
+      currentIdx = idx;
+      if (mainImg) mainImg.src = images[idx];
+      thumbs.forEach((t, i) => {
+        t.classList.toggle('gallery__thumb--active', i === idx);
+      });
+    }
+
+    function openLightbox(idx: number) {
+      currentIdx = idx;
+      if (lightboxImg) lightboxImg.src = images[idx];
+      if (counter) counter.textContent = `${idx + 1} / ${images.length}`;
+      dialog?.showModal();
+    }
+
+    function navigateLightbox(delta: number) {
+      let next = currentIdx + delta;
+      if (next < 0) next = images.length - 1;
+      if (next >= images.length) next = 0;
+      currentIdx = next;
+      if (lightboxImg) lightboxImg.src = images[next];
+      if (counter) counter.textContent = `${next + 1} / ${images.length}`;
+    }
+
+    // Click en thumbnail
+    thumbs.forEach((thumb, idx) => {
+      thumb.addEventListener('click', () => showImage(idx));
+    });
+
+    // Click en imagen principal → lightbox
+    trigger?.addEventListener('click', () => openLightbox(currentIdx));
+
+    // Botones del lightbox
+    closeBtn?.addEventListener('click', () => dialog?.close());
+    prevBtn?.addEventListener('click', () => navigateLightbox(-1));
+    nextBtn?.addEventListener('click', () => navigateLightbox(1));
+
+    // Teclado en lightbox
+    dialog?.addEventListener('keydown', (e: KeyboardEvent) => {
+      if (e.key === 'ArrowLeft') navigateLightbox(-1);
+      if (e.key === 'ArrowRight') navigateLightbox(1);
+    });
+
+    // Click afuera para cerrar.
+    // IMPORTANTE: si el click vino de un botón de control (close, prev, next)
+    // o de cualquier elemento dentro de ellos, ignoramos ese click acá —
+    // sus propios handlers ya manejan el comportamiento correcto.
+    dialog?.addEventListener('click', (e: MouseEvent) => {
+      const target = e.target as Element | null;
+      if (!target) return;
+      // Si el click fue en cualquiera de los controles del lightbox, salir
+      if (target.closest('.gallery-lightbox__close, .gallery-lightbox__nav')) {
+        return;
+      }
+      // Si el click fue en la imagen o el counter, no hacer nada
+      if (target.closest('.gallery-lightbox__figure')) {
+        return;
+      }
+      // Cualquier otro click (en el backdrop oscuro) cierra el dialog
+      dialog?.close();
+    });
+
+    // Cleanup al cerrar
+    dialog?.addEventListener('close', () => {
+      if (lightboxImg) lightboxImg.src = '';
+    });
+  }
+</script>

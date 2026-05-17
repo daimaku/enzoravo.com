@@ -1,0 +1,99 @@
+---
+// /es/about — Capítulo 01 (Spanish).
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import CodeTyper from '../../../components/CodeTyper.astro';
+import { useTranslations } from '../../../i18n/ui';
+
+const lang = 'es';
+const t = useTranslations(lang);
+
+const cvUpdatedISO = '2026-05-07';
+const cvUpdatedFmt = new Intl.DateTimeFormat('es-AR', {
+  month: 'long', year: 'numeric',
+}).format(new Date(cvUpdatedISO));
+
+const title = 'Sobre mí · Vincenzo Ravo';
+const description = 'Italiano de nacimiento, argentino por oficio. Desarrollador backend senior con 20+ años de experiencia. Nápoles, Buenos Aires, .NET, Unreal Engine.';
+---
+
+<BaseLayout lang={lang} title={title} description={description}>
+  <main class="about">
+
+    <section class="about__hero">
+      <div class="portrait ">
+        <!-- Cuando tengas tu foto: copiala a public/img/about/vincenzo.jpg
+             y reemplazá este div placeholder por:-->
+             <img src="/img/about/vincenzo.jpg" alt="Vincenzo Ravo" width="480" height="600" /> 
+        <span aria-hidden="true">vr</span>
+      </div>
+
+      <div>
+        <p class="about__hero-meta">{t.about.eyebrow}</p>
+        <h1 class="about__hero-name">
+          {t.about.name} <em>{t.about.name_em}</em>
+        </h1>
+        <p class="about__hero-tagline">{t.about.tagline}</p>
+      </div>
+    </section>
+
+    <section class="about__section">
+      <p class="about__section-eyebrow">{t.about.bio_title.toUpperCase()} {t.about.bio_title_em.toUpperCase()}</p>
+      <h2 class="about__section-title">{t.about.bio_title} <em>{t.about.bio_title_em}</em>.</h2>
+
+      <div class="about__bio">
+        <div class="about__bio-prose">
+          <p>{t.about.bio_p1}</p>
+          <p>{t.about.bio_p2}</p>
+          <p>{t.about.bio_p3}</p>
+          <p>{t.about.bio_p4}</p>
+        </div>
+
+        <div class="about__facts">
+          {t.about.facts.map(row => (
+            <dl><dt>{row.k}</dt><dd>{row.v}</dd></dl>
+          ))}
+        </div>
+      </div>
+    </section>
+
+    <section class="about__section">
+      <p class="about__section-eyebrow">{t.about.typer_eyebrow}</p>
+      <h2 class="about__section-title">{t.about.typer_title} <em>{t.about.typer_title_em}</em>.</h2>
+
+      <p style="font-family:var(--f-display); font-style:italic; font-size:1.2rem; color:var(--ink-soft); max-width:620px; margin-bottom:1rem;">
+        {t.about.typer_intro}
+      </p>
+
+      <CodeTyper />
+    </section>
+
+    <section class="about__section">
+      <p class="about__section-eyebrow">{t.about.cv_eyebrow}</p>
+      <h2 class="about__section-title">{t.about.cv_title} <em>{t.about.cv_title_em}</em>.</h2>
+
+      <p style="font-family:var(--f-display); font-style:italic; font-size:1.2rem; color:var(--ink-soft); max-width:620px; margin-bottom:1.5rem;">
+        {t.about.cv_intro}
+      </p>
+
+      <a href="/vincenzo-ravo-cv.pdf" class="cv-download" download>
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M12 16l-5-5h3V4h4v7h3l-5 5zm-7 2h14v2H5v-2z"/>
+        </svg>
+        {t.about.cv_button}
+      </a>
+      <span class="cv-download__hint">{t.about.cv_hint.replace('{DATE}', cvUpdatedFmt)}</span>
+    </section>
+
+    <section class="about__section">
+      <p class="about__section-eyebrow">{t.about.values_eyebrow}</p>
+      <h2 class="about__section-title">{t.about.values_title} <em>{t.about.values_title_em}</em>.</h2>
+
+      <ul class="values">
+        {t.about.values.map(v => (
+          <li><span>— {v.n}</span><p>{v.v}</p></li>
+        ))}
+      </ul>
+    </section>
+
+  </main>
+</BaseLayout>

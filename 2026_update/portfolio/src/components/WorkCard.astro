@@ -1,0 +1,84 @@
+---
+// WorkCard.astro — card de proyecto para la grilla del /work.
+// Incluye:
+//   - status badge editorial (PUBLISHED / AVAILABLE / ARCHIVED / PROTOTYPE / IN PROGRESS)
+//   - imagen de cover con fallback elegante
+//   - preview hover: crossfade entre cover y primer screenshot al hacer hover
+//   - link a /work/[slug] (o /es/work/[slug])
+import type { Project, ProjectStatus } from '../data/work-data';
+import type { Lang } from '../i18n/ui';
+
+interface Props {
+  project: Project;
+  lang: Lang;
+  /** 'featured' | 'notable' — cambia el tamaño/jerarquía visual */
+  size?: 'featured' | 'notable';
+}
+
+const { project, lang, size = 'notable' } = Astro.props;
+
+// Label y color por status — para el badge editorial
+const STATUS_LABELS: Record<ProjectStatus, { en: string, es: string }> = {
+  published:    { en: 'Published',    es: 'Publicado' },
+  available:    { en: 'Available',    es: 'Disponible' },
+  archived:     { en: 'Archived',     es: 'Archivado' },
+  prototype:    { en: 'Prototype',    es: 'Prototipo' },
+  in_progress:  { en: 'In Progress',  es: 'En Curso' },
+};
+
+const statusLabel = STATUS_LABELS[project.status][lang];
+const summary = lang === 'en' ? project.summary_en : project.summary_es;
+const typeLabel = lang === 'en' ? project.type_en : project.type_es;
+
+// URL del detalle según idioma
+const href = lang === 'es' ? `/es/work/${project.slug}/` : `/work/${project.slug}/`;
+
+// Imagen del cover — siempre cover.jpg en la carpeta del proyecto
+const coverPath = `/img/work/${project.slug}/cover.jpg`;
+const previewPath = project.screenshots.length > 0 ? `/img/work/${project.slug}/${project.screenshots[0]}` : null;
+
+// Iniciales para fallback visual
+const initials = project.title.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
+---
+
+<a href={href} class={`workcard workcard--${size} workcard--${project.status}`}>
+  <div class="workcard__media">
+    <img
+      src={coverPath}
+      alt={project.title}
+      class="workcard__img workcard__img--cover"
+      loading="lazy"
+      onerror="this.style.display='none';this.parentElement.classList.add('workcard__media--fallback')"
+    />
+    {previewPath && (
+      <img
+        src={previewPath}
+        alt=""
+        class="workcard__img workcard__img--preview"
+        loading="lazy"
+        aria-hidden="true"
+        onerror="this.style.display='none'"
+      />
+    )}
+    <span class="workcard__fallback" aria-hidden="true">{initials}</span>
+  </div>
+
+  <div class="workcard__body">
+    <div class="workcard__meta">
+      <span class={`workcard__status workcard__status--${project.status}`}>
+        <span class="workcard__status-dot" aria-hidden="true"></span>
+        {statusLabel} · {project.year}
+      </span>
+    </div>
+
+    <h3 class="workcard__title">{project.title}</h3>
+    <p class="workcard__type">{typeLabel}</p>
+    {size === 'featured' && (
+      <p class="workcard__summary">{summary}</p>
+    )}
+
+    <span class="workcard__cta">
+      {lang === 'en' ? 'View project' : 'Ver proyecto'} <span aria-hidden="true">→</span>
+    </span>
+  </div>
+</a>

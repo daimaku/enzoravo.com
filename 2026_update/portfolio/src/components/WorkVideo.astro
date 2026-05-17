@@ -1,0 +1,100 @@
+---
+// WorkVideo.astro — video de YouTube embebido con click-to-load.
+//
+// Estrategia "facade":
+//   - Al inicio carga SOLO una imagen (el thumbnail de YouTube — 0 KB extra para el sitio)
+//   - El iframe pesado se carga SOLO cuando el usuario clickea el botón de play
+//   - Evita cookies/scripts de YouTube hasta que el usuario opta por verlo
+//   - Mejora performance y privacy del sitio
+//
+// Usa el thumbnail oficial de YouTube (hqdefault.jpg, ~480x360px).
+// Si necesitamos mejor calidad: maxresdefault.jpg (~1280x720) — pero no todos
+// los videos lo tienen disponible, hqdefault es el fallback universal.
+import { extractYouTubeId } from '../data/work-data';
+import type { Lang } from '../i18n/ui';
+
+interface Props {
+  url: string;
+  lang: Lang;
+  /** Label "Watch in action" / "Ver en acción" del eyebrow */
+  eyebrowLabel: string;
+  /** Title "Project video" / "Video del proyecto" */
+  titleLabel: string;
+  /** Aria-label para el botón de play */
+  playLabel: string;
+}
+
+const { url, lang, eyebrowLabel, titleLabel, playLabel } = Astro.props;
+
+const videoId = extractYouTubeId(url);
+
+// Si la URL es inválida, no renderizamos nada (silently fail)
+if (!videoId) {
+  return null;
+}
+
+// Thumbnail oficial de YouTube. maxresdefault es 1280x720; si el video no lo
+// tiene, hqdefault es el fallback siempre disponible.
+const thumbHighQuality = `https://i.ytimg.com/vi/${videoId}/maxresdefault.jpg`;
+const thumbFallback = `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`;
+
+// Embed URL del iframe (carga al click)
+const embedUrl = `https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1&rel=0`;
+---
+
+<section class="work-video">
+  <p class="work-video__eyebrow">{eyebrowLabel}</p>
+  <h2 class="work-video__title">{titleLabel}</h2>
+
+  <div class="work-video__frame" data-yt-id={videoId} data-yt-embed={embedUrl}>
+    <button
+      type="button"
+      class="work-video__play"
+      aria-label={playLabel}
+      data-video-load
+    >
+      <img
+        src={thumbHighQuality}
+        alt=""
+        class="work-video__thumb"
+        loading="lazy"
+        onerror={`if(this.src!=='${thumbFallback}'){this.src='${thumbFallback}';}else{this.style.display='none';this.parentElement.classList.add('work-video__play--fallback');}`}
+      />
+      <span class="work-video__overlay" aria-hidden="true"></span>
+      <span class="work-video__play-icon" aria-hidden="true">
+        <svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="32" cy="32" r="31" fill="rgba(244, 239, 230, 0.95)" stroke="rgba(26, 24, 21, 0.15)" stroke-width="1"/>
+          <path d="M26 22 L26 42 L44 32 Z" fill="#C44510"/>
+        </svg>
+      </span>
+      <span class="work-video__hint" aria-hidden="true">{lang === 'en' ? 'Play video' : 'Reproducir video'}</span>
+    </button>
+  </div>
+</section>
+
+<script>
+  // Click-to-load: cuando el usuario clickea el botón, reemplazamos el botón
+  // con un iframe que carga el video real.
+  const buttons = document.querySelectorAll<HTMLButtonElement>('[data-video-load]');
+
+  buttons.forEach(button => {
+    button.addEventListener('click', () => {
+      const frame = button.closest('.work-video__frame') as HTMLElement | null;
+      if (!frame) return;
+      const embedUrl = frame.getAttribute('data-yt-embed');
+      if (!embedUrl) return;
+
+      // Crear el iframe
+      const iframe = document.createElement('iframe');
+      iframe.src = embedUrl;
+      iframe.setAttribute('frameborder', '0');
+      iframe.setAttribute('allow', 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture');
+      iframe.setAttribute('allowfullscreen', 'true');
+      iframe.setAttribute('title', 'Project video');
+      iframe.className = 'work-video__iframe';
+
+      // Reemplazar el botón con el iframe
+      frame.replaceChild(iframe, button);
+    });
+  });
+</script>

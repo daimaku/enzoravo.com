@@ -1,0 +1,53 @@
+---
+// CertModal.astro — modal único reutilizable para mostrar imágenes de certificados.
+// Usa <dialog> nativo HTML5 (accesible: ESC cierra, focus trap, click-outside).
+// Se inserta una sola vez en la página y los links "View scan" lo abren cargando
+// dinámicamente la imagen del cert clickeado.
+---
+
+<dialog id="cert-modal" class="cert-modal" aria-label="Certificate scan">
+  <button class="cert-modal__close" aria-label="Close" type="button">×</button>
+  <figure class="cert-modal__figure">
+    <img id="cert-modal-img" src="" alt="" />
+    <figcaption id="cert-modal-caption" class="cert-modal__caption"></figcaption>
+  </figure>
+</dialog>
+
+<script>
+  const dialog = document.getElementById('cert-modal') as HTMLDialogElement | null;
+  const img = document.getElementById('cert-modal-img') as HTMLImageElement | null;
+  const caption = document.getElementById('cert-modal-caption');
+  const closeBtn = dialog?.querySelector('.cert-modal__close');
+
+  if (dialog && img && caption) {
+    // Abrir desde cualquier link [data-cert-image]
+    document.querySelectorAll<HTMLAnchorElement>('[data-cert-image]').forEach(link => {
+      link.addEventListener('click', (e) => {
+        e.preventDefault();
+        const src = link.getAttribute('data-cert-image') || '';
+        const alt = link.getAttribute('data-cert-alt') || '';
+        img.src = src;
+        img.alt = alt;
+        caption.textContent = alt;
+        dialog.showModal();
+      });
+    });
+
+    // Cerrar con botón
+    closeBtn?.addEventListener('click', () => dialog.close());
+
+    // Cerrar al click fuera (en el ::backdrop o el dialog mismo)
+    dialog.addEventListener('click', (e) => {
+      const rect = dialog.getBoundingClientRect();
+      const inDialog =
+        e.clientX >= rect.left && e.clientX <= rect.right &&
+        e.clientY >= rect.top  && e.clientY <= rect.bottom;
+      if (!inDialog) dialog.close();
+    });
+
+    // Limpiar src al cerrar (libera memoria si la imagen es grande)
+    dialog.addEventListener('close', () => {
+      img.src = '';
+    });
+  }
+</script>

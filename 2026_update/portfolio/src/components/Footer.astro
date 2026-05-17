@@ -1,0 +1,112 @@
+---
+// Footer.astro — pie de página con copyright, frase narrativa rotativa y socials.
+// La frase narrativa reemplaza al texto fijo "Set in Instrument Serif".
+// Se elige al azar en SSR (para SEO + primer paint) y se re-elige + tipea en cliente.
+import type { Lang } from '../i18n/ui';
+import { useTranslations } from '../i18n/ui';
+import { socials } from '../data/socials';
+import { footerLines } from '../data/footer-lines';
+
+interface Props { lang: Lang; }
+const { lang } = Astro.props;
+const t = useTranslations(lang);
+const year = new Date().getFullYear();
+
+// SSR random — la frase que ven los crawlers y el primer paint del navegador.
+const lines = footerLines[lang];
+const initialIndex = Math.floor(Math.random() * lines.length);
+const initialLine = lines[initialIndex];
+---
+
+<footer class="footer">
+  <div class="footer__left">
+    {t.footer.copyright.replace('{YEAR}', String(year))}
+    <span
+      class="footer__line"
+      id="footer-line"
+      data-lines={JSON.stringify(lines)}
+      data-lang={lang}
+    >{initialLine}<span class="footer__cursor" aria-hidden="true">_</span></span>
+  </div>
+
+  <div>
+    <span class="footer__sociallabel">{t.footer.socialLabel}</span>
+    <div class="socials">
+      {socials.map(s => (
+        <a href={s.href} target="_blank" rel="noopener" aria-label={s.label} title={s.label}>
+          <Fragment set:html={s.icon} />
+        </a>
+      ))}
+    </div>
+  </div>
+
+  <div class="footer__right">
+    Vincenzo Ravo<br>
+    <span style="color: var(--ink-tertiary); text-transform: none; letter-spacing: 0; font-family: var(--f-display); font-style: italic; font-size: 0.95rem;">Buenos Aires, AR</span>
+  </div>
+</footer>
+
+<script>
+  // Rotación + type-on + cursor blink.
+  // Solo corre la animación si el visitante NO tiene 'prefers-reduced-motion: reduce'.
+  // En ese caso muestra la frase entera de una.
+  const el = document.getElementById('footer-line');
+  if (el) {
+    const lines: string[] = JSON.parse(el.getAttribute('data-lines') || '[]');
+    const lang = el.getAttribute('data-lang') || 'en';
+    const cursor = el.querySelector('.footer__cursor');
+    const STORAGE_KEY = `vr-last-footer-${lang}`;
+
+    if (lines.length > 1) {
+      // Elegir frase distinta a la última mostrada en esta sesión
+      let lastIdx = -1;
+      try {
+        const stored = sessionStorage.getItem(STORAGE_KEY);
+        if (stored !== null) lastIdx = parseInt(stored, 10);
+      } catch (e) { /* sessionStorage puede no estar disponible */ }
+
+      let nextIdx = Math.floor(Math.random() * lines.length);
+      let tries = 0;
+      while (nextIdx === lastIdx && tries < 3) {
+        nextIdx = Math.floor(Math.random() * lines.length);
+        tries++;
+      }
+
+      try { sessionStorage.setItem(STORAGE_KEY, String(nextIdx)); } catch (e) {}
+
+      const targetText = lines[nextIdx];
+      const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      if (prefersReduced) {
+        // Accesibilidad: sin animación, solo muestra la frase final
+        if (cursor) {
+          el.textContent = targetText;
+          el.appendChild(cursor);
+        }
+      } else {
+        // Limpiar el contenido de texto pero mantener el cursor
+        // Estrategia: vaciar el texto, tipear letra por letra, mantener cursor al final
+        const textNode = document.createTextNode('');
+        el.textContent = '';
+        el.appendChild(textNode);
+        if (cursor) el.appendChild(cursor);
+
+        // Pequeño delay para que el footer aparezca antes de empezar a tipear
+        let i = 0;
+        const speed = 28; // ms por carácter
+        const startDelay = 350; // ms antes de empezar
+
+        setTimeout(() => {
+          const interval = setInterval(() => {
+            if (i < targetText.length) {
+              textNode.textContent += targetText.charAt(i);
+              i++;
+            } else {
+              clearInterval(interval);
+            }
+          }, speed);
+        }, startDelay);
+      }
+    }
+  }
+</script>

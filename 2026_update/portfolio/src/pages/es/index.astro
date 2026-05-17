@@ -1,0 +1,71 @@
+---
+// es/index.astro — Cover en español (/es/).
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { useTranslations } from '../../i18n/ui';
+import { coverLines } from '../../data/cover-lines';
+
+const lang = 'es';
+const t = useTranslations(lang);
+const lines = coverLines[lang];
+
+const initialIndex = Math.floor(Math.random() * lines.length);
+const initialLine = lines[initialIndex];
+
+const title = 'Vincenzo Ravo · Desarrollador Backend Senior';
+const description = '20+ años escribiendo software que corre en producción. Sistemas backend, microservicios, y algún proyecto en Unreal Engine al costado. Buenos Aires.';
+---
+
+<BaseLayout lang={lang} title={title} description={description}>
+
+  <main class="cover">
+    <article class="cover-story">
+      <span class="eyebrow">{t.cover.eyebrow}</span>
+
+      <h1 class="headline" id="headline" data-lines={JSON.stringify(lines)}>{initialLine}</h1>
+
+      <p class="lead">
+        <strong>{t.cover.lead_intro}</strong> {t.cover.lead_body}
+      </p>
+    </article>
+
+    <aside class="cover-side">
+      <dl>
+        {t.cover.side.map(row => (
+          <Fragment>
+            <dt>{row.k}</dt>
+            <dd>{row.v}</dd>
+          </Fragment>
+        ))}
+      </dl>
+    </aside>
+  </main>
+
+</BaseLayout>
+
+<script>
+  const el = document.getElementById('headline');
+  if (el) {
+    const lines: string[] = JSON.parse(el.getAttribute('data-lines') || '[]');
+    if (lines.length > 1) {
+      const STORAGE_KEY = 'vr-last-headline-es';
+      let lastIdx = -1;
+      try {
+        const stored = sessionStorage.getItem(STORAGE_KEY);
+        if (stored !== null) lastIdx = parseInt(stored, 10);
+      } catch (e) {}
+
+      let next = Math.floor(Math.random() * lines.length);
+      let tries = 0;
+      while (next === lastIdx && tries < 3) {
+        next = Math.floor(Math.random() * lines.length);
+        tries++;
+      }
+
+      if (lines[next] !== el.textContent) {
+        el.textContent = lines[next];
+      }
+
+      try { sessionStorage.setItem(STORAGE_KEY, String(next)); } catch (e) {}
+    }
+  }
+</script>

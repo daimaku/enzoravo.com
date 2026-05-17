@@ -1,0 +1,23 @@
+---
+// Chapters.astro — sub-nav numerada con anclas a páginas reales.
+// Detecta la página activa por el path actual.
+import type { Lang } from '../i18n/ui';
+import { useTranslations } from '../i18n/ui';
+
+interface Props { lang: Lang; }
+const { lang } = Astro.props;
+const t = useTranslations(lang);
+
+// Normalizar el pathname actual con trailing slash para matchear con t.chapters[].href
+let path = Astro.url.pathname;
+if (!path.endsWith('/')) path += '/';
+---
+
+<nav class="chapters" aria-label="Chapters">
+  {t.chapters.map(c => (
+    <a href={c.href} class={path === c.href ? 'active' : ''}>
+      <sup>{c.num}</sup>
+      <span>{c.label}</span>
+    </a>
+  ))}
+</nav>

@@ -1,0 +1,61 @@
+// cover-lines.ts — diccionario de frases rotativas del cover.
+// Cada visita al index muestra una al azar.
+// Tipografía: serif italic. Estructura: oración corta, idea de oficio, autoría.
+// Para sumar/quitar frases: editás los arrays. No hace falta tocar nada más.
+
+export const coverLines = {
+  en: [
+    'The art of writing software that lasts.',
+    'Backend systems, told slowly.',
+    'Twenty years of shipping software, on the record.',
+    'On the craft of writing code that survives Mondays.',
+    'A working biography of a backend developer.',
+    'Software for the unglamorous places.',
+    'In defense of boring, observable systems.',
+    'Notes from twenty years in production.',
+    'Code that has to be there at 3am.',
+    'On reading legacy as a love language.',
+    'The slow practice of writing software.',
+    'Built for the saga, not the demo.',
+    'Architecture is what survives the deploy.',
+    'A practitioner of distributed systems.',
+    'On migrations, sagas, and quiet wednesdays.',
+    'Writing the unspectacular parts well.',
+    'Software with the lights on.',
+    'On code that ages with grace.',
+    'Built to recover from partial failure.',
+    'The discipline of shipping uneventfully.',
+    'Code is read more than written. Mine, too.',
+    'Twenty years of green builds (and a few red ones).',
+    'On the engineer as a long-term tenant of code.',
+    'Senior backend developer, currently writing.',
+  ],
+  es: [
+    'El oficio de escribir software que perdure.',
+    'Sistemas backend, contados despacio.',
+    'Veinte años entregando software, dejados por escrito.',
+    'Sobre el arte de escribir código que sobreviva los lunes.',
+    'Una biografía de trabajo de un desarrollador backend.',
+    'Software para los lugares poco glamorosos.',
+    'En defensa de los sistemas aburridos y observables.',
+    'Apuntes desde veinte años en producción.',
+    'Código que tiene que estar ahí a las 3 am.',
+    'Sobre leer legacy como un acto de cariño.',
+    'La práctica lenta de escribir software.',
+    'Hecho para la saga, no para la demo.',
+    'Arquitectura es lo que sobrevive al deploy.',
+    'Practicante de sistemas distribuidos.',
+    'Sobre migraciones, sagas y miércoles tranquilos.',
+    'Escribir bien las partes poco espectaculares.',
+    'Software con las luces prendidas.',
+    'Sobre código que envejece con gracia.',
+    'Construido para recuperarse del fallo parcial.',
+    'La disciplina de entregar sin sobresaltos.',
+    'El código se lee más de lo que se escribe. El mío también.',
+    'Veinte años de builds verdes (y unos cuantos rojos).',
+    'Sobre el ingeniero como inquilino de largo plazo del código.',
+    'Desarrollador backend senior, actualmente escribiendo.',
+  ],
+};
+
+export type CoverLineLang = keyof typeof coverLines;

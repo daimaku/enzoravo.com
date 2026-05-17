@@ -1,0 +1,90 @@
+---
+// /es/services — Capítulo 03 (español).
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import TetrisCanvas from '../../../components/TetrisCanvas.astro';
+import { useTranslations } from '../../../i18n/ui';
+import { services, workApproach } from '../../../data/services-data';
+
+const lang = 'es';
+const t = useTranslations(lang);
+
+const title = 'Práctica · Vincenzo Ravo';
+const description = 'Cuatro disciplinas: sistemas backend, datos y SQL, aplicaciones de escritorio, y desarrollo de videojuegos. La infraestructura poco glamorosa que tiene que estar a las 3am.';
+---
+
+<BaseLayout lang={lang} title={title} description={description}>
+
+  <main class="services-page">
+
+    <section class="services-hero">
+      <p class="services-hero__eyebrow">{t.services.eyebrow}</p>
+      <h1 class="services-hero__title">{t.services.hero_title} <em>{t.services.hero_title_em}</em>.</h1>
+      <p class="services-hero__lead">{t.services.hero_lead}</p>
+    </section>
+
+    <div class="services-layout">
+
+      <div class="services-content" data-tetris-pause-area>
+
+        <section class="services-section">
+          <p class="services-section__eyebrow">{t.services.services_eyebrow}</p>
+          <h2 class="services-section__title">{t.services.services_title} <em>{t.services.services_title_em}</em>.</h2>
+
+          <div class="services-list">
+            {services.map(svc => (
+              <article class="service">
+                <span class="service__num">— {svc.num}</span>
+                <div class="service__body">
+                  <h3 class="service__title">{svc.title_es}</h3>
+                  <p class="service__desc">{svc.description_es}</p>
+
+                  <div class="service__block">
+                    <p class="service__block-label">{t.services.outputs_label}</p>
+                    <ul class="service__outputs">
+                      {svc.outputs_es.map(o => <li>{o}</li>)}
+                    </ul>
+                  </div>
+
+                  <div class="service__block">
+                    <p class="service__block-label">{t.services.stack_label}</p>
+                    <div class="service__stack">
+                      {svc.stack.map(s => <span>{s}</span>)}
+                    </div>
+                  </div>
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        <section class="services-section">
+          <p class="services-section__eyebrow">{t.services.approach_eyebrow}</p>
+          <h2 class="services-section__title">{t.services.approach_title} <em>{t.services.approach_title_em}</em>.</h2>
+          <p class="services-section__intro">{t.services.approach_intro}</p>
+
+          <ul class="approach">
+            {workApproach.map(item => (
+              <li>
+                <span class="approach__num">— {item.n}</span>
+                <div class="approach__body">
+                  <h3 class="approach__title">{item.title_es}</h3>
+                  <p class="approach__desc">{item.desc_es}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+      </div>
+
+      <TetrisCanvas
+        lang={lang}
+        eyebrow={t.services.tetris_eyebrow}
+        caption={t.services.tetris_caption}
+      />
+
+    </div>
+
+  </main>
+
+</BaseLayout>

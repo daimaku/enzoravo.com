@@ -1,0 +1,163 @@
+---
+// /notes/[slug] — página detalle por nota (EN).
+// Genera una página estática por cada nota.
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { useTranslations } from '../../i18n/ui';
+import {
+  notes,
+  getAdjacentNotes,
+  getNoteCoverPath,
+  getNoteScreenshotPath,
+  getReadingTime,
+  formatNoteDate,
+  type Note,
+} from '../../data/notes-data';
+import { projects } from '../../data/work-data';
+
+export async function getStaticPaths() {
+  return notes.map(n => ({
+    params: { slug: n.slug },
+    props: { note: n },
+  }));
+}
+
+interface Props { note: Note; }
+const { note } = Astro.props;
+
+const lang = 'en';
+const t = useTranslations(lang);
+
+const title_text = note.title_en;
+const body = note.body_en;
+const dateLabel = formatNoteDate(note.date, lang);
+const readMinutes = getReadingTime(body);
+const readLabel = `${readMinutes} min read`;
+
+const typeLabel = note.type === 'personal' ? 'Project note' : 'Industry note';
+const coverPath = getNoteCoverPath(note);
+
+const { prev, next } = getAdjacentNotes(note.slug);
+
+// Project linked? Buscar en projects para poder mostrar título
+const linkedProject = note.project_link ? projects.find(p => p.slug === note.project_link) : undefined;
+
+// Screenshots (opcional)
+const screenshotPaths = (note.screenshots || []).map(s => getNoteScreenshotPath(note, s));
+
+const pageTitle = `${title_text} · Notes · Vincenzo Ravo`;
+const description = note.excerpt_en;
+---
+
+<BaseLayout lang={lang} title={pageTitle} description={description}>
+
+  <main class="note-page">
+
+    <!-- Back link -->
+    <a href="/notes/" class="note-back">← {t.notes.back_to_notes}</a>
+
+    <!-- ============== HERO ============== -->
+    <article class="note-article">
+      <header class="note-header">
+        <div class="note-header__meta">
+          <span class={`note-header__type note-header__type--${note.type}`}>
+            <span class="note-header__type-dot" aria-hidden="true"></span>
+            {typeLabel}
+          </span>
+          <span class="note-header__date">{dateLabel}</span>
+          <span class="note-header__reading">{readLabel}</span>
+        </div>
+        <h1 class="note-header__title">{title_text}</h1>
+      </header>
+
+      <!-- Cover -->
+      <figure class="note-cover">
+        <img
+          src={coverPath}
+          alt={title_text}
+          onerror="this.style.display='none';this.parentElement.classList.add('note-cover--fallback')"
+        />
+        <span class="note-cover__fallback" aria-hidden="true">
+          {title_text.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase()}
+        </span>
+      </figure>
+
+      <!-- Body -->
+      <div class="note-body">
+        {body.map((paragraph, i) => (
+          <p class={i === 0 ? 'note-body__paragraph note-body__paragraph--lead' : 'note-body__paragraph'}>
+            {paragraph}
+          </p>
+        ))}
+      </div>
+
+      <!-- Additional screenshots (opcional) -->
+      {screenshotPaths.length > 0 && (
+        <div class="note-screenshots">
+          {screenshotPaths.map(path => (
+            <figure class="note-screenshot">
+              <img src={path} alt="" loading="lazy" />
+            </figure>
+          ))}
+        </div>
+      )}
+
+      <!-- Linked project (si la nota es personal y tiene project_link) -->
+      {linkedProject && (
+        <div class="note-linked-project">
+          <p class="note-linked-project__label">{t.notes.linked_project_label}</p>
+          <a href={`/work/${linkedProject.slug}/`} class="note-linked-project__link">
+            {linkedProject.title}
+            <span aria-hidden="true">→</span>
+          </a>
+        </div>
+      )}
+
+      <!-- External links -->
+      {note.external_links && note.external_links.length > 0 && (
+        <div class="note-external-links">
+          <p class="note-external-links__label">{t.notes.external_links_label}</p>
+          <ul>
+            {note.external_links.map(link => (
+              <li>
+                <a href={link.url} target="_blank" rel="noopener">
+                  {link.label_en} <span aria-hidden="true">↗</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      <!-- Tags -->
+      {note.tags.length > 0 && (
+        <div class="note-tags">
+          <p class="note-tags__label">{t.notes.tags_label}</p>
+          <ul>
+            {note.tags.map(tag => (
+              <li class="note-tag">#{tag}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </article>
+
+    <!-- Prev / Next nav -->
+    <nav class="note-nav" aria-label="Note navigation">
+      {prev ? (
+        <a href={`/notes/${prev.slug}/`} class="note-nav__link note-nav__link--prev">
+          <span class="note-nav__direction">← {t.notes.previous}</span>
+          <span class="note-nav__title">{prev.title_en}</span>
+        </a>
+      ) : <span></span>}
+
+      {next ? (
+        <a href={`/notes/${next.slug}/`} class="note-nav__link note-nav__link--next">
+          <span class="note-nav__direction">{t.notes.next} →</span>
+          <span class="note-nav__title">{next.title_en}</span>
+        </a>
+      ) : <span></span>}
+    </nav>
+
+  </main>
+
+</BaseLayout>

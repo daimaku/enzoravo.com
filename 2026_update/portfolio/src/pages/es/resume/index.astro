@@ -1,0 +1,148 @@
+---
+// /es/resume — Capítulo 02 (español).
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import StackBars from '../../../components/StackBars.astro';
+import PubCard from '../../../components/PubCard.astro';
+import CertModal from '../../../components/CertModal.astro';
+import { useTranslations } from '../../../i18n/ui';
+import { experience, certifications, languages, publications } from '../../../data/resume-data';
+
+const lang = 'es';
+const t = useTranslations(lang);
+
+const cvUpdatedISO = '2026-05-07';
+const cvUpdatedFmt = new Intl.DateTimeFormat('es-AR', {
+  month: 'long', year: 'numeric',
+}).format(new Date(cvUpdatedISO));
+
+const title = 'CV · Vincenzo Ravo';
+const description = '20+ años entre sistemas enterprise, aplicaciones web y motores de juego. Tres décadas, tres ciudades, un mismo oficio. Nápoles → Caracas → Buenos Aires.';
+---
+
+<BaseLayout lang={lang} title={title} description={description}>
+  <main class="resume">
+
+    <section class="resume__hero">
+      <p class="resume__hero-meta">{t.resume.eyebrow}</p>
+      <h1 class="resume__hero-title">{t.resume.hero_title} <em>{t.resume.hero_title_em}</em>.</h1>
+      <p class="resume__hero-lead">{t.resume.hero_lead}</p>
+      <div class="resume__hero-summary">{t.resume.hero_summary}</div>
+
+      <p class="resume__hero-continuum">
+        <span class="resume__hero-continuum-mark" aria-hidden="true">❦</span>
+        {t.resume.hero_continuum}
+      </p>
+
+      <a href="/vincenzo-ravo-cv.pdf" class="cv-download" download>
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M12 16l-5-5h3V4h4v7h3l-5 5zm-7 2h14v2H5v-2z"/>
+        </svg>
+        {t.resume.cv_button}
+      </a>
+      <span class="cv-download__hint">{t.resume.cv_hint.replace('{DATE}', cvUpdatedFmt)}</span>
+    </section>
+
+    <section class="resume__section">
+      <p class="resume__section-eyebrow">{t.resume.experience_eyebrow}</p>
+      <h2 class="resume__section-title">{t.resume.experience_title} <em>{t.resume.experience_title_em}</em>.</h2>
+
+      <div class="experience">
+        {experience.map(job => (
+          <article class="job">
+            <div class="job__period">
+              {job.period}
+              <span class="job__location">{job.location}</span>
+            </div>
+            <div>
+              <h3 class="job__role">{job.role}</h3>
+              <p class="job__company">{job.company}</p>
+              <ul class="job__bullets">
+                {job.bullets_es.map(b => <li>{b}</li>)}
+              </ul>
+              <div class="job__stack">
+                {job.stack.map(s => <span>{s}</span>)}
+              </div>
+            </div>
+          </article>
+        ))}
+      </div>
+    </section>
+
+    <section class="resume__section">
+      <p class="resume__section-eyebrow">{t.resume.stack_eyebrow}</p>
+      <h2 class="resume__section-title">{t.resume.stack_title} <em>{t.resume.stack_title_em}</em>.</h2>
+      <p class="resume__section-intro">{t.resume.stack_intro}</p>
+
+      <StackBars lang={lang} />
+    </section>
+
+    <section class="resume__section">
+      <p class="resume__section-eyebrow">{t.resume.certs_eyebrow}</p>
+      <h2 class="resume__section-title">{t.resume.certs_title} <em>{t.resume.certs_title_em}</em>.</h2>
+      <p class="resume__section-intro">{t.resume.certs_intro}</p>
+
+      <div class="certs">
+        {certifications.map(cert => (
+          <article class="cert">
+            <span class="cert__year">{cert.year}</span>
+            <div>
+              <h3 class="cert__title">{cert.title_es}</h3>
+              <p class="cert__issuer">{cert.issuer}{cert.location ? ` · ${cert.location}` : ''}</p>
+            </div>
+            {cert.url ? (
+              <a href={cert.url} target="_blank" rel="noopener" class="cert__view">
+                {t.resume.cert_view} →
+              </a>
+            ) : cert.image ? (
+              <a
+                href={`/img/resume/${cert.image}`}
+                class="cert__view"
+                data-cert-image={`/img/resume/${cert.image}`}
+                data-cert-alt={`${cert.title_es} — ${cert.issuer}`}
+              >
+                Ver escaneo →
+              </a>
+            ) : (
+              <span style="font-family:var(--f-mono);font-size:10px;color:var(--ink-tertiary);letter-spacing:0.1em;text-transform:uppercase;">— Certificado en papel</span>
+            )}
+          </article>
+        ))}
+      </div>
+    </section>
+
+    <section class="resume__section">
+      <p class="resume__section-eyebrow">{t.resume.languages_eyebrow}</p>
+      <h2 class="resume__section-title">{t.resume.languages_title} <em>{t.resume.languages_title_em}</em>.</h2>
+
+      <div class="languages">
+        {languages.map(l => (
+          <div class="language">
+            <p class="language__code">{l.code}</p>
+            <h3 class="language__name">{l.label_es}</h3>
+            <p class="language__level">{l.level_es}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <section class="resume__section">
+      <p class="resume__section-eyebrow">{t.resume.pubs_eyebrow}</p>
+      <h2 class="resume__section-title">{t.resume.pubs_title} <em>{t.resume.pubs_title_em}</em>.</h2>
+      <p class="resume__section-intro">{t.resume.pubs_intro}</p>
+
+      <div class="publications">
+        {publications.map(pub => (
+          <PubCard pub={pub} lang={lang} viewLabels={{
+            steam:      t.resume.pubs_view_steam,
+            googleplay: t.resume.pubs_view_googleplay,
+            fab:        t.resume.pubs_view_fab,
+            web:        t.resume.pubs_view_web,
+          }} />
+        ))}
+      </div>
+    </section>
+
+  </main>
+
+  <CertModal />
+</BaseLayout>

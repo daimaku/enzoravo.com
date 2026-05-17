@@ -1,0 +1,19 @@
+---
+// StubPage.astro — placeholder reutilizable para páginas en construcción.
+// Cuando armemos el contenido real de /about, /resume, etc., reemplazamos
+// el contenido de la página por su HTML real (no este stub).
+import type { Lang } from '../i18n/ui';
+import { useTranslations } from '../i18n/ui';
+
+interface Props { lang: Lang; }
+const { lang } = Astro.props;
+const t = useTranslations(lang);
+const homeHref = lang === 'en' ? '/' : '/es/';
+---
+
+<main class="stub">
+  <span class="eyebrow">{t.stub.eyebrow}</span>
+  <h1 class="stub__title">{t.stub.title}</h1>
+  <p class="stub__body">{t.stub.body}</p>
+  <a href={homeHref} class="stub__back">← {t.stub.back}</a>
+</main>

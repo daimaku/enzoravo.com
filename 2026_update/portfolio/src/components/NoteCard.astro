@@ -1,0 +1,70 @@
+---
+// NoteCard.astro — card de nota para la grilla del /notes.
+// Incluye:
+//   - Imagen del cover (resuelta según cover_source)
+//   - Type badge (Project note / Industry note)
+//   - Fecha en formato editorial
+//   - Reading time
+//   - Link a /notes/[slug]
+import type { Note } from '../data/notes-data';
+import { getNoteCoverPath, getReadingTime, formatNoteDate } from '../data/notes-data';
+import type { Lang } from '../i18n/ui';
+
+interface Props {
+  note: Note;
+  lang: Lang;
+  /** 'featured' | 'normal' — cambia el tamaño/jerarquía visual */
+  size?: 'featured' | 'normal';
+}
+
+const { note, lang, size = 'normal' } = Astro.props;
+
+const title = lang === 'en' ? note.title_en : note.title_es;
+const excerpt = lang === 'en' ? note.excerpt_en : note.excerpt_es;
+const dateLabel = formatNoteDate(note.date, lang);
+const readMinutes = getReadingTime(lang === 'en' ? note.body_en : note.body_es);
+const readLabel = lang === 'en' ? `${readMinutes} min read` : `${readMinutes} min`;
+
+const typeLabel = note.type === 'personal'
+  ? (lang === 'en' ? 'Project note' : 'Nota de proyecto')
+  : (lang === 'en' ? 'Industry note' : 'Nota de industria');
+
+const href = lang === 'es' ? `/es/notes/${note.slug}/` : `/notes/${note.slug}/`;
+const coverPath = getNoteCoverPath(note);
+const initials = title.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
+---
+
+<a href={href} class={`notecard notecard--${size} notecard--${note.type}`}>
+  <div class="notecard__media">
+    <img
+      src={coverPath}
+      alt={title}
+      class="notecard__img"
+      loading="lazy"
+      onerror="this.style.display='none';this.parentElement.classList.add('notecard__media--fallback')"
+    />
+    <span class="notecard__fallback" aria-hidden="true">{initials}</span>
+  </div>
+
+  <div class="notecard__body">
+    <div class="notecard__meta">
+      <span class={`notecard__type notecard__type--${note.type}`}>
+        <span class="notecard__type-dot" aria-hidden="true"></span>
+        {typeLabel}
+      </span>
+      <span class="notecard__date">{dateLabel}</span>
+    </div>
+
+    <h3 class="notecard__title">{title}</h3>
+    {size === 'featured' && (
+      <p class="notecard__excerpt">{excerpt}</p>
+    )}
+
+    <div class="notecard__footer">
+      <span class="notecard__reading">{readLabel}</span>
+      <span class="notecard__cta">
+        {lang === 'en' ? 'Read note' : 'Leer nota'} <span aria-hidden="true">→</span>
+      </span>
+    </div>
+  </div>
+</a>

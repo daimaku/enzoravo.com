@@ -1,0 +1,53 @@
+---
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import NoteCard from '../../../components/NoteCard.astro';
+import { useTranslations } from '../../../i18n/ui';
+import { getFeaturedNote, getRestOfNotes } from '../../../data/notes-data';
+
+const lang = 'es';
+const t = useTranslations(lang);
+
+const featured = getFeaturedNote();
+const rest = getRestOfNotes();
+
+const title = 'Notas · Vincenzo Ravo';
+const description = 'Notas editoriales sobre desarrollo de software — actualizaciones de proyectos personales y observaciones de la industria.';
+---
+
+<BaseLayout lang={lang} title={title} description={description}>
+
+  <main class="notes-page">
+
+    <section class="notes-hero">
+      <p class="notes-hero__eyebrow">{t.notes.eyebrow}</p>
+      <h1 class="notes-hero__title">{t.notes.hero_title} <em>{t.notes.hero_title_em}</em>.</h1>
+      <p class="notes-hero__lead">{t.notes.hero_lead}</p>
+    </section>
+
+    {featured && (
+      <section class="notes-section">
+        <p class="notes-section__eyebrow">{t.notes.featured_eyebrow}</p>
+        <h2 class="notes-section__title">{t.notes.featured_title} <em>{t.notes.featured_title_em}</em>.</h2>
+
+        <div class="notes-featured">
+          <NoteCard note={featured} lang={lang} size="featured" />
+        </div>
+      </section>
+    )}
+
+    {rest.length > 0 && (
+      <section class="notes-section">
+        <p class="notes-section__eyebrow">{t.notes.archive_eyebrow}</p>
+        <h2 class="notes-section__title">{t.notes.archive_title} <em>{t.notes.archive_title_em}</em>.</h2>
+
+        <div class="notes-grid">
+          {rest.map(note => (
+            <NoteCard note={note} lang={lang} size="normal" />
+          ))}
+        </div>
+      </section>
+    )}
+
+  </main>
+
+</BaseLayout>

@@ -1,0 +1,21 @@
+---
+// Brand.astro — el logo del masthead.
+// Si existe /public/logo.svg lo usa; si no, muestra "VR" como fallback.
+// Para que aparezca tu logo, copiá tu archivo a /public/logo.svg
+// (o cambialo en el src= si querés .png o .webp).
+import type { Lang } from '../i18n/ui';
+
+interface Props { lang: Lang; }
+const { lang } = Astro.props;
+const homeHref = lang === 'en' ? '/' : '/es/';
+---
+
+<a href={homeHref} class="brand" aria-label="Vincenzo Ravo — Home">
+  <span class="brand__logo">
+    <img src="/logo.svg" alt="Vincenzo Ravo logo" width="44" height="44" />
+  </span>
+  <span>
+    <span class="brand__name">Vincenzo Ravo,</span>
+    <span class="brand__sub">Senior Backend Developer</span>
+  </span>
+</a>

@@ -1,0 +1,79 @@
+---
+// index.astro — Cover en inglés (/).
+// La frase grande (headline) rota en el cliente: cada visita muestra una distinta del diccionario.
+// El SSR pone una al azar como fallback (para el primer paint y SEO).
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { useTranslations } from '../i18n/ui';
+import { coverLines } from '../data/cover-lines';
+
+const lang = 'en';
+const t = useTranslations(lang);
+const lines = coverLines[lang];
+
+// SSR random — la frase que ven los crawlers y el primer paint del browser.
+const initialIndex = Math.floor(Math.random() * lines.length);
+const initialLine = lines[initialIndex];
+
+const title = 'Vincenzo Ravo · Senior Backend Developer';
+const description = '20+ years writing software that runs in production. Backend systems, microservices, and the occasional Unreal Engine project. Buenos Aires.';
+---
+
+<BaseLayout lang={lang} title={title} description={description}>
+
+  <main class="cover">
+    <article class="cover-story">
+      <span class="eyebrow">{t.cover.eyebrow}</span>
+
+      <h1 class="headline" id="headline" data-lines={JSON.stringify(lines)}>{initialLine}</h1>
+
+      <p class="lead">
+        <strong>{t.cover.lead_intro}</strong> {t.cover.lead_body}
+      </p>
+    </article>
+
+    <aside class="cover-side">
+      <dl>
+        {t.cover.side.map(row => (
+          <Fragment>
+            <dt>{row.k}</dt>
+            <dd>{row.v}</dd>
+          </Fragment>
+        ))}
+      </dl>
+    </aside>
+  </main>
+
+</BaseLayout>
+
+<script>
+  // Rotación de la frase en el cliente.
+  // Estrategia: cada carga elige una al azar, EVITANDO la última que mostramos
+  // (guardada en sessionStorage) para que recargas seguidas no repitan.
+  const el = document.getElementById('headline');
+  if (el) {
+    const lines: string[] = JSON.parse(el.getAttribute('data-lines') || '[]');
+    if (lines.length > 1) {
+      const STORAGE_KEY = 'vr-last-headline';
+      let lastIdx = -1;
+      try {
+        const stored = sessionStorage.getItem(STORAGE_KEY);
+        if (stored !== null) lastIdx = parseInt(stored, 10);
+      } catch (e) { /* sessionStorage puede no estar disponible */ }
+
+      let next = Math.floor(Math.random() * lines.length);
+      // Re-roll si caímos en la última (max 3 intentos para no bloquear).
+      let tries = 0;
+      while (next === lastIdx && tries < 3) {
+        next = Math.floor(Math.random() * lines.length);
+        tries++;
+      }
+
+      // Solo actualizamos el DOM si el valor SSR no es ya el que queremos.
+      if (lines[next] !== el.textContent) {
+        el.textContent = lines[next];
+      }
+
+      try { sessionStorage.setItem(STORAGE_KEY, String(next)); } catch (e) {}
+    }
+  }
+</script>

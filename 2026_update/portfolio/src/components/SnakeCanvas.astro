@@ -1,0 +1,320 @@
+---
+// SnakeCanvas.astro — simulación de Snake con IA simple.
+//
+// El widget elige uno de los 20 "seeds" al cargar la página. Cada seed
+// determina:
+//   - Posición inicial de la culebra
+//   - Dirección inicial
+//   - Posición del primer punto (food)
+//   - Personalidad de movimiento (más caótica, más eficiente, etc.)
+//
+// La IA es simple: la culebra mira el próximo punto y va hacia él, con
+// cierta tolerancia para evitar morderse. Si llena el tablero o muere,
+// reinicia con el mismo seed pero con la culebra en otra posición.
+//
+// Animación: requestAnimationFrame con tickRate ajustable (~150ms por paso).
+// Respeta prefers-reduced-motion (pausa la animación).
+//
+// El widget es decorativo (no juego interactivo). El usuario no lo controla.
+---
+
+<div class="snake-canvas-wrap" data-snake-wrap aria-hidden="true">
+  <canvas data-snake-canvas></canvas>
+</div>
+
+<script>
+  // ============================================================
+  // 20 seeds — cada uno define el comportamiento inicial
+  // ============================================================
+  // Campos:
+  //   - x, y: posición inicial de la cabeza
+  //   - dir: 'up' | 'down' | 'left' | 'right' — dirección inicial
+  //   - foodX, foodY: posición del primer punto
+  //   - chaos: 0..1 — probabilidad de tomar una decisión sub-óptima
+  //            (cuanto más alto, más errática la culebra)
+  //   - speed: ms entre ticks (más bajo = más rápido)
+  type Seed = {
+    x: number; y: number;
+    dir: 'up' | 'down' | 'left' | 'right';
+    foodX: number; foodY: number;
+    chaos: number;
+    speed: number;
+  };
+
+  const SEEDS: Seed[] = [
+    { x: 5, y: 5, dir: 'right', foodX: 15, foodY: 10, chaos: 0.05, speed: 160 },
+    { x: 10, y: 3, dir: 'down', foodX: 3, foodY: 15, chaos: 0.15, speed: 140 },
+    { x: 2, y: 8, dir: 'right', foodX: 18, foodY: 8, chaos: 0.10, speed: 150 },
+    { x: 12, y: 12, dir: 'up', foodX: 5, foodY: 2, chaos: 0.20, speed: 130 },
+    { x: 8, y: 15, dir: 'left', foodX: 14, foodY: 5, chaos: 0.08, speed: 155 },
+    { x: 15, y: 2, dir: 'down', foodX: 5, foodY: 13, chaos: 0.12, speed: 145 },
+    { x: 3, y: 10, dir: 'right', foodX: 17, foodY: 12, chaos: 0.18, speed: 135 },
+    { x: 10, y: 10, dir: 'up', foodX: 10, foodY: 2, chaos: 0.03, speed: 170 },
+    { x: 7, y: 4, dir: 'down', foodX: 13, foodY: 16, chaos: 0.25, speed: 125 },
+    { x: 14, y: 14, dir: 'left', foodX: 6, foodY: 7, chaos: 0.10, speed: 150 },
+    { x: 1, y: 1, dir: 'right', foodX: 19, foodY: 9, chaos: 0.05, speed: 165 },
+    { x: 19, y: 19, dir: 'left', foodX: 4, foodY: 4, chaos: 0.08, speed: 160 },
+    { x: 6, y: 12, dir: 'up', foodX: 16, foodY: 3, chaos: 0.15, speed: 140 },
+    { x: 11, y: 6, dir: 'right', foodX: 2, foodY: 17, chaos: 0.20, speed: 135 },
+    { x: 4, y: 17, dir: 'up', foodX: 15, foodY: 11, chaos: 0.12, speed: 145 },
+    { x: 16, y: 8, dir: 'down', foodX: 8, foodY: 1, chaos: 0.07, speed: 155 },
+    { x: 9, y: 9, dir: 'left', foodX: 14, foodY: 15, chaos: 0.22, speed: 130 },
+    { x: 13, y: 3, dir: 'right', foodX: 3, foodY: 11, chaos: 0.14, speed: 145 },
+    { x: 2, y: 14, dir: 'down', foodX: 17, foodY: 6, chaos: 0.10, speed: 150 },
+    { x: 17, y: 11, dir: 'up', foodX: 9, foodY: 18, chaos: 0.16, speed: 140 },
+  ];
+
+  // Elegir un seed al azar
+  const seed = SEEDS[Math.floor(Math.random() * SEEDS.length)];
+
+  // ============================================================
+  // Setup canvas
+  // ============================================================
+  const GRID_SIZE = 20;        // tablero 20x20 celdas
+  const CELL_SIZE = 16;        // tamaño visual por celda (px)
+  const CANVAS_SIZE = GRID_SIZE * CELL_SIZE; // 320px
+
+  const wrap = document.querySelector<HTMLElement>('[data-snake-wrap]');
+  const canvas = document.querySelector<HTMLCanvasElement>('[data-snake-canvas]');
+
+  if (!canvas || !wrap) {
+    // Snake no presente en esta página
+  } else {
+    canvas.width = CANVAS_SIZE;
+    canvas.height = CANVAS_SIZE;
+    canvas.style.width = CANVAS_SIZE + 'px';
+    canvas.style.height = CANVAS_SIZE + 'px';
+
+    const ctx = canvas.getContext('2d');
+    if (!ctx) {
+      // Sin contexto, no podemos dibujar
+    } else {
+      // ============================================================
+      // Estado del juego
+      // ============================================================
+      type Cell = { x: number; y: number };
+      type Direction = 'up' | 'down' | 'left' | 'right';
+
+      let snake: Cell[] = [{ x: seed.x, y: seed.y }];
+      let direction: Direction = seed.dir;
+      let food: Cell = { x: seed.foodX, y: seed.foodY };
+      const chaos = seed.chaos;
+      const tickInterval = seed.speed;
+      let lastTickTime = 0;
+      let running = true;
+
+      // Respetar reduced motion: si está activado, dibujamos un frame estático
+      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (reducedMotion) running = false;
+
+      // ============================================================
+      // Colors — derivados de las CSS variables del sitio
+      // ============================================================
+      const root = getComputedStyle(document.documentElement);
+      const paperDeep = root.getPropertyValue('--paper-deep').trim() || '#ECE6DA';
+      const ink = root.getPropertyValue('--ink').trim() || '#1A1815';
+      const inkSoft = root.getPropertyValue('--ink-soft').trim() || '#5C564E';
+      const rust = root.getPropertyValue('--rust').trim() || '#C44510';
+
+      // ============================================================
+      // IA — decide la próxima dirección
+      // ============================================================
+      function decideDirection(): Direction {
+        const head = snake[0];
+
+        // Direcciones posibles (sin reversa de la actual)
+        const opposites: Record<Direction, Direction> = {
+          up: 'down', down: 'up', left: 'right', right: 'left',
+        };
+        const allDirs: Direction[] = ['up', 'down', 'left', 'right'];
+        const validDirs = allDirs.filter(d => d !== opposites[direction]);
+
+        // Para cada dirección posible, simulamos un paso y vemos:
+        //   - Si pega contra pared o cuerpo: 0 puntos
+        //   - Si come comida: 100 puntos
+        //   - Si no, distancia a la comida (menos distancia = más puntos)
+        const scored = validDirs.map(d => {
+          const next = nextHeadPos(head, d);
+          // Pared
+          if (next.x < 0 || next.x >= GRID_SIZE || next.y < 0 || next.y >= GRID_SIZE) {
+            return { dir: d, score: -1000 };
+          }
+          // Cuerpo (excluir cola, porque se va a mover)
+          for (let i = 0; i < snake.length - 1; i++) {
+            if (snake[i].x === next.x && snake[i].y === next.y) {
+              return { dir: d, score: -1000 };
+            }
+          }
+          // Comida
+          if (next.x === food.x && next.y === food.y) {
+            return { dir: d, score: 1000 };
+          }
+          // Distancia (Manhattan) — más cerca, mejor
+          const dist = Math.abs(next.x - food.x) + Math.abs(next.y - food.y);
+          return { dir: d, score: 100 - dist };
+        });
+
+        // Filtrar las que matan (score muy negativo)
+        const safe = scored.filter(s => s.score > -500);
+        if (safe.length === 0) {
+          // No hay salida: elegir cualquiera (vamos a morir igual)
+          return validDirs[Math.floor(Math.random() * validDirs.length)];
+        }
+
+        // Con probabilidad `chaos`, tomar una decisión random entre las seguras
+        // En lugar de la mejor. Eso hace que la culebra no siempre vaya por
+        // la ruta óptima — se ve más "viva".
+        if (Math.random() < chaos) {
+          return safe[Math.floor(Math.random() * safe.length)].dir;
+        }
+
+        // Si no, la mejor decisión
+        safe.sort((a, b) => b.score - a.score);
+        return safe[0].dir;
+      }
+
+      function nextHeadPos(head: Cell, dir: Direction): Cell {
+        switch (dir) {
+          case 'up':    return { x: head.x, y: head.y - 1 };
+          case 'down':  return { x: head.x, y: head.y + 1 };
+          case 'left':  return { x: head.x - 1, y: head.y };
+          case 'right': return { x: head.x + 1, y: head.y };
+        }
+      }
+
+      // ============================================================
+      // Tick — un paso del juego
+      // ============================================================
+      function tick() {
+        direction = decideDirection();
+        const head = snake[0];
+        const next = nextHeadPos(head, direction);
+
+        // Muerte: pared o cuerpo
+        const hitWall = next.x < 0 || next.x >= GRID_SIZE || next.y < 0 || next.y >= GRID_SIZE;
+        const hitBody = snake.some(c => c.x === next.x && c.y === next.y);
+
+        if (hitWall || hitBody) {
+          // Reiniciar con el mismo seed pero variando un poco la posición
+          // para que no sea idéntico al inicio anterior.
+          snake = [{
+            x: Math.floor(Math.random() * GRID_SIZE),
+            y: Math.floor(Math.random() * GRID_SIZE),
+          }];
+          direction = (['up','down','left','right'] as Direction[])[Math.floor(Math.random() * 4)];
+          spawnFood();
+          return;
+        }
+
+        snake.unshift(next);
+
+        // Si comió, no quitar cola (crece)
+        if (next.x === food.x && next.y === food.y) {
+          spawnFood();
+        } else {
+          snake.pop();
+        }
+      }
+
+      function spawnFood() {
+        // Buscar una celda vacía
+        const occupied = new Set(snake.map(c => `${c.x},${c.y}`));
+        const candidates: Cell[] = [];
+        for (let x = 0; x < GRID_SIZE; x++) {
+          for (let y = 0; y < GRID_SIZE; y++) {
+            if (!occupied.has(`${x},${y}`)) {
+              candidates.push({ x, y });
+            }
+          }
+        }
+        if (candidates.length === 0) return; // tablero lleno (improbable)
+        food = candidates[Math.floor(Math.random() * candidates.length)];
+      }
+
+      // ============================================================
+      // Render
+      // ============================================================
+      function draw() {
+        if (!ctx) return;
+        // Limpiar fondo (paper-deep — sutil tono cálido)
+        ctx.fillStyle = paperDeep;
+        ctx.fillRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+
+        // Grilla sutil
+        ctx.strokeStyle = 'rgba(26, 24, 21, 0.04)';
+        ctx.lineWidth = 1;
+        for (let i = 0; i <= GRID_SIZE; i++) {
+          ctx.beginPath();
+          ctx.moveTo(i * CELL_SIZE, 0);
+          ctx.lineTo(i * CELL_SIZE, CANVAS_SIZE);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(0, i * CELL_SIZE);
+          ctx.lineTo(CANVAS_SIZE, i * CELL_SIZE);
+          ctx.stroke();
+        }
+
+        // Cuerpo de la culebra (degradado de cabeza a cola)
+        snake.forEach((cell, i) => {
+          const isHead = i === 0;
+          // Cabeza: rust (óxido). Cuerpo: degradado a ink-soft.
+          if (isHead) {
+            ctx.fillStyle = rust;
+          } else {
+            // Cuanto más lejos de la cabeza, más claro
+            const fade = i / snake.length;
+            ctx.fillStyle = fade > 0.5 ? inkSoft : ink;
+          }
+          const padding = 2;
+          ctx.fillRect(
+            cell.x * CELL_SIZE + padding,
+            cell.y * CELL_SIZE + padding,
+            CELL_SIZE - padding * 2,
+            CELL_SIZE - padding * 2
+          );
+        });
+
+        // Comida — círculo óxido pulsante (tamaño varía sutilmente con el tiempo)
+        const pulse = Math.sin(performance.now() / 400) * 0.15 + 0.85;
+        const radius = (CELL_SIZE / 2 - 3) * pulse;
+        ctx.fillStyle = rust;
+        ctx.beginPath();
+        ctx.arc(
+          food.x * CELL_SIZE + CELL_SIZE / 2,
+          food.y * CELL_SIZE + CELL_SIZE / 2,
+          radius,
+          0,
+          Math.PI * 2
+        );
+        ctx.fill();
+      }
+
+      // ============================================================
+      // Loop
+      // ============================================================
+      function loop(now: number) {
+        if (running && now - lastTickTime >= tickInterval) {
+          tick();
+          lastTickTime = now;
+        }
+        draw();
+        requestAnimationFrame(loop);
+      }
+
+      // Pausar/reanudar cuando el wrapper sale del viewport (ahorra CPU)
+      const observer = new IntersectionObserver((entries) => {
+        entries.forEach(e => {
+          if (!reducedMotion) {
+            running = e.isIntersecting;
+          }
+        });
+      });
+      observer.observe(wrap);
+
+      // Render inicial estático (visible aunque reducedMotion esté activo)
+      draw();
+      // Arrancar loop
+      requestAnimationFrame(loop);
+    }
+  }
+</script>

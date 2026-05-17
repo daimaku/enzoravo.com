@@ -1,0 +1,186 @@
+---
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import SnakeCanvas from '../../../components/SnakeCanvas.astro';
+import LocationMap from '../../../components/LocationMap.astro';
+import { useTranslations } from '../../../i18n/ui';
+
+const lang = 'es';
+const t = useTranslations(lang);
+
+const title = 'Contacto · Vincenzo Ravo';
+const description = 'Ponete en contacto — escribime sobre un proyecto, una idea, o cualquier otra cosa.';
+---
+
+<BaseLayout lang={lang} title={title} description={description}>
+
+  <main class="contact-page">
+
+    <section class="contact-hero">
+      <p class="contact-hero__eyebrow">{t.contact.eyebrow}</p>
+      <h1 class="contact-hero__title">{t.contact.hero_title} <em>{t.contact.hero_title_em}</em>.</h1>
+      <p class="contact-hero__lead">{t.contact.hero_lead}</p>
+    </section>
+
+    <div class="contact-layout">
+
+      <div class="contact-form-wrap">
+        <p class="contact-section__eyebrow">{t.contact.form_eyebrow}</p>
+        <h2 class="contact-section__title">{t.contact.form_title}</h2>
+
+        <form id="contact-form" class="contact-form" novalidate>
+          <div class="contact-form__honeypot" aria-hidden="true">
+            <label>Website (do not fill)
+              <input type="text" name="ajax_website" tabindex="-1" autocomplete="off">
+            </label>
+          </div>
+
+          <input type="hidden" name="ajax_lang" value="es">
+
+          <div class="contact-form__field">
+            <label for="cf-name">{t.contact.field_name}</label>
+            <input
+              id="cf-name"
+              name="ajax_name"
+              type="text"
+              maxlength="100"
+              required
+              autocomplete="name"
+            />
+          </div>
+
+          <div class="contact-form__field">
+            <label for="cf-email">{t.contact.field_email}</label>
+            <input
+              id="cf-email"
+              name="ajax_email"
+              type="email"
+              maxlength="100"
+              required
+              autocomplete="email"
+            />
+          </div>
+
+          <div class="contact-form__field">
+            <label for="cf-message">{t.contact.field_message}</label>
+            <textarea
+              id="cf-message"
+              name="ajax_message"
+              maxlength="2000"
+              required
+              rows="6"
+            ></textarea>
+          </div>
+
+          <div class="contact-form__status" id="contact-status" aria-live="polite"></div>
+
+          <button type="submit" class="contact-form__submit" id="contact-submit">
+            <span class="contact-form__submit-text">{t.contact.send}</span>
+            <span aria-hidden="true">→</span>
+          </button>
+        </form>
+
+        <div class="contact-success" id="contact-success" hidden>
+          <p class="contact-success__eyebrow">{t.contact.success_eyebrow}</p>
+          <h3 class="contact-success__title">{t.contact.success_title}</h3>
+          <p class="contact-success__text">{t.contact.success_text}</p>
+        </div>
+      </div>
+
+      <aside class="contact-aside">
+        <div class="contact-aside__snake">
+          <p class="contact-aside__eyebrow">{t.contact.snake_eyebrow}</p>
+          <SnakeCanvas />
+          <p class="contact-aside__caption">{t.contact.snake_caption}</p>
+        </div>
+
+        <div class="contact-aside__info">
+          <div class="contact-aside__block">
+            <p class="contact-aside__label">{t.contact.email_label}</p>
+            <a href="mailto:support@enzoravo.com" class="contact-aside__email">support@enzoravo.com</a>
+          </div>
+
+          <div class="contact-aside__block">
+            <p class="contact-aside__label">{t.contact.location_label}</p>
+            <p class="contact-aside__value">Buenos Aires, Parque Patricios Argentina</p>
+            <p class="contact-aside__hint">{t.contact.location_hint}</p>
+          </div>
+        </div>
+      </aside>
+
+    </div>
+
+    <section class="contact-map-section">
+      <p class="contact-section__eyebrow">{t.contact.map_eyebrow}</p>
+      <h2 class="contact-section__title">{t.contact.map_title} <em>{t.contact.map_title_em}</em>.</h2>
+      <LocationMap />
+    </section>
+
+    <section class="contact-after">
+      <p class="contact-section__eyebrow">{t.contact.after_eyebrow}</p>
+      <h2 class="contact-section__title">{t.contact.after_title} <em>{t.contact.after_title_em}</em>.</h2>
+      <p class="contact-after__text">{t.contact.after_text}</p>
+    </section>
+
+  </main>
+
+  <script>
+    const form = document.getElementById('contact-form') as HTMLFormElement | null;
+    const statusEl = document.getElementById('contact-status');
+    const submitBtn = document.getElementById('contact-submit') as HTMLButtonElement | null;
+    const submitText = document.querySelector('.contact-form__submit-text');
+    const successBox = document.getElementById('contact-success');
+
+    if (form && statusEl && submitBtn) {
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        statusEl.textContent = '';
+        statusEl.className = 'contact-form__status';
+
+        const formData = new FormData(form);
+        const name = (formData.get('ajax_name') || '').toString().trim();
+        const email = (formData.get('ajax_email') || '').toString().trim();
+        const message = (formData.get('ajax_message') || '').toString().trim();
+
+        if (!name || !email || !message) {
+          statusEl.textContent = 'Todos los campos son requeridos.';
+          statusEl.className = 'contact-form__status contact-form__status--error';
+          return;
+        }
+
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+          statusEl.textContent = 'Email inválido.';
+          statusEl.className = 'contact-form__status contact-form__status--error';
+          return;
+        }
+
+        submitBtn.disabled = true;
+        if (submitText) submitText.textContent = 'Enviando…';
+
+        try {
+          const response = await fetch('/modal/contact.php', {
+            method: 'POST',
+            body: formData,
+          });
+          const text = await response.text();
+
+          if (text.includes('contact_error')) {
+            const match = text.match(/\*\s*(.+?)\s*\*/);
+            statusEl.textContent = match ? match[1] : 'No se pudo enviar.';
+            statusEl.className = 'contact-form__status contact-form__status--error';
+            submitBtn.disabled = false;
+            if (submitText) submitText.textContent = 'Enviar';
+          } else {
+            form.style.display = 'none';
+            if (successBox) successBox.hidden = false;
+          }
+        } catch (err) {
+          statusEl.textContent = 'Error de red. Intentá de nuevo.';
+          statusEl.className = 'contact-form__status contact-form__status--error';
+          submitBtn.disabled = false;
+          if (submitText) submitText.textContent = 'Enviar';
+        }
+      });
+    }
+  </script>
+
+</BaseLayout>

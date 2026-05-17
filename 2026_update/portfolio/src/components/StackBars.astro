@@ -1,0 +1,122 @@
+---
+// StackBars.astro — el widget de barras de XP del /resume.
+// Renderiza grupos del stack con barras proporcionales al máximo (Visual Studio = 30 yrs).
+// Las barras se animan al entrar al viewport via IntersectionObserver.
+import type { Lang } from '../i18n/ui';
+import { stack, legacyStack, computeBarPercent, computeTier } from '../data/resume-data';
+import type { Skill } from '../data/resume-data';
+
+interface Props { lang: Lang; }
+const { lang } = Astro.props;
+
+// Helper: compone la nota chica abajo del año
+function noteFor(skill: Skill, lang: Lang): string | null {
+  if (skill.commercialSince) {
+    return lang === 'en'
+      ? `commercial · since ${skill.commercialSince}`
+      : `comercial · desde ${skill.commercialSince}`;
+  }
+  return skill.note ?? null;
+}
+
+const groupTitleI18n: Record<string, { en: string; es: string }> = {
+  'Languages':     { en: 'Languages',     es: 'Lenguajes' },
+  'Frameworks':    { en: 'Frameworks',    es: 'Frameworks' },
+  'Databases':     { en: 'Databases',     es: 'Bases de datos' },
+  'Game Engines':  { en: 'Game Engines',  es: 'Motores de juego' },
+  'Tools':         { en: 'Tools',         es: 'Herramientas' },
+  'Methodologies': { en: 'Methodologies', es: 'Metodologías' },
+};
+
+const yrsLabel = lang === 'en' ? 'yrs' : 'años';
+const yrLabel  = lang === 'en' ? 'yr'  : 'año';
+
+const legacyTitle = lang === 'en' ? '— Where it started' : '— Dónde empezó todo';
+const legacyIntro = lang === 'en'
+  ? 'The languages I learned to think in. None of them ship anymore — but they shaped the way I write code today.'
+  : 'Los lenguajes con los que aprendí a pensar. Ninguno se entrega ya — pero moldearon la forma en que escribo código hoy.';
+---
+
+<div class="stack">
+  {stack.map(group => (
+    <div class="stack-group">
+      <h3 class="stack-group__title">— {groupTitleI18n[group.title]?.[lang] ?? group.title}</h3>
+
+      {group.skills.map(skill => {
+        const pct = computeBarPercent(skill.years);
+        const t = computeTier(skill.years);
+        const note = noteFor(skill, lang);
+        const yLabel = skill.years === 1 ? yrLabel : yrsLabel;
+        return (
+          <div class="skill" data-tier={t}>
+            <span class="skill__name">
+              {skill.glyph === 'icon' && skill.iconPath ? (
+                <span class="skill__icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><path d={skill.iconPath} /></svg>
+                </span>
+              ) : (
+                <span class="skill__badge" aria-hidden="true">{skill.badgeText ?? skill.name.slice(0, 2).toUpperCase()}</span>
+              )}
+              <span>{skill.name}</span>
+            </span>
+            <span class="skill__bar">
+              <span class="skill__bar-fill" data-target-pct={pct} style={`width:0%`}></span>
+            </span>
+            <span class="skill__years">
+              <em>{skill.years}</em> {yLabel}
+              {note && <span class="skill__since">{note}</span>}
+            </span>
+          </div>
+        );
+      })}
+    </div>
+  ))}
+
+  <!-- LEGACY block — donde todo empezó -->
+  <div class="legacy">
+    <h3 class="legacy__title">{legacyTitle}</h3>
+    <p class="legacy__intro">{legacyIntro}</p>
+    <ul class="legacy__list">
+      {legacyStack.map(item => (
+        <li>{item.name} <em>· {item.era}</em></li>
+      ))}
+    </ul>
+  </div>
+</div>
+
+<script>
+  // Llenar las barras al cargar la página.
+  // Estrategia: delay inicial (300ms) que asegura que el browser pintó
+  // el estado inicial completo antes de aplicar los widths finales.
+  // Stagger entre barras para animación escalonada.
+  function vrFillStackBars() {
+    var fills = document.querySelectorAll('.skill__bar-fill');
+    if (!fills.length) return;
+
+    var prefersReduced = window.matchMedia &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    // Aplicar transition primero
+    fills.forEach(function (el) {
+      if (!prefersReduced) {
+        el.style.transition = 'width 1.2s cubic-bezier(0.65, 0, 0.35, 1)';
+      }
+    });
+
+    // Aplicar widths con delay + stagger
+    var INITIAL_DELAY = prefersReduced ? 0 : 300;
+    fills.forEach(function (el, i) {
+      var pct = el.getAttribute('data-target-pct') || '0';
+      var staggerDelay = prefersReduced ? 0 : Math.min(i * 50, 800);
+      setTimeout(function () {
+        el.style.width = pct + '%';
+      }, INITIAL_DELAY + staggerDelay);
+    });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', vrFillStackBars);
+  } else {
+    vrFillStackBars();
+  }
+</script>

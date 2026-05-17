@@ -1,0 +1,105 @@
+---
+// /work — Capítulo 04. Portfolio de proyectos.
+// Estructura:
+//   - Hero
+//   - Featured grid (2x2 asimétrico)
+//   - Notable grid (3 columnas)
+//   - Earlier work (colapsable)
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import WorkCard from '../../components/WorkCard.astro';
+import { useTranslations } from '../../i18n/ui';
+import { getProjectsByTier } from '../../data/work-data';
+
+const lang = 'en';
+const t = useTranslations(lang);
+
+const featured = getProjectsByTier('featured');
+const inProgress = getProjectsByTier('in_progress');
+const notable = getProjectsByTier('notable');
+const earlier = getProjectsByTier('earlier');
+
+const title = 'Work · Vincenzo Ravo';
+const description = 'Selected projects across two decades — published games, marketplace plugins, mobile apps, and earlier learning work.';
+---
+
+<BaseLayout lang={lang} title={title} description={description}>
+
+  <main class="work-page">
+
+    <!-- ============== HERO ============== -->
+    <section class="work-hero">
+      <p class="work-hero__eyebrow">{t.work.eyebrow}</p>
+      <h1 class="work-hero__title">{t.work.hero_title} <em>{t.work.hero_title_em}</em>.</h1>
+      <p class="work-hero__lead">{t.work.hero_lead}</p>
+    </section>
+
+    <!-- ============== CURRENTLY UNDERWAY ============== -->
+    {inProgress.length > 0 && (
+      <section class="work-section work-section--in-progress">
+        <p class="work-section__eyebrow work-section__eyebrow--pulse">
+          <span class="work-section__pulse-dot" aria-hidden="true"></span>
+          {t.work.in_progress_eyebrow}
+        </p>
+        <h2 class="work-section__title">{t.work.in_progress_title} <em>{t.work.in_progress_title_em}</em>.</h2>
+        <p class="work-section__intro">{t.work.in_progress_intro}</p>
+
+        <div class="work-grid work-grid--in-progress">
+          {inProgress.map(p => (
+            <WorkCard project={p} lang={lang} size="featured" />
+          ))}
+        </div>
+      </section>
+    )}
+
+    <!-- ============== FEATURED ============== -->
+    <section class="work-section">
+      <p class="work-section__eyebrow">{t.work.featured_eyebrow}</p>
+      <h2 class="work-section__title">{t.work.featured_title} <em>{t.work.featured_title_em}</em>.</h2>
+
+      <div class="work-grid work-grid--featured">
+        {featured.map((p, i) => (
+          <div class={`work-grid__slot work-grid__slot--${i === 0 ? 'hero' : 'normal'}`}>
+            <WorkCard project={p} lang={lang} size="featured" />
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <!-- ============== NOTABLE ============== -->
+    <section class="work-section">
+      <p class="work-section__eyebrow">{t.work.notable_eyebrow}</p>
+      <h2 class="work-section__title">{t.work.notable_title} <em>{t.work.notable_title_em}</em>.</h2>
+      <p class="work-section__intro">{t.work.notable_intro}</p>
+
+      <div class="work-grid work-grid--notable">
+        {notable.map(p => (
+          <WorkCard project={p} lang={lang} size="notable" />
+        ))}
+      </div>
+    </section>
+
+    <!-- ============== EARLIER (collapsible) ============== -->
+    {earlier.length > 0 && (
+      <section class="work-section work-section--earlier">
+        <details class="earlier-toggle">
+          <summary class="earlier-toggle__summary">
+            <span class="earlier-toggle__eyebrow">{t.work.earlier_eyebrow}</span>
+            <span class="earlier-toggle__title">
+              {t.work.earlier_title} <em>{t.work.earlier_title_em}</em>.
+              <span class="earlier-toggle__count">({earlier.length})</span>
+            </span>
+            <span class="earlier-toggle__hint" aria-hidden="true">+</span>
+          </summary>
+          <p class="work-section__intro work-section__intro--earlier">{t.work.earlier_intro}</p>
+          <div class="work-grid work-grid--earlier">
+            {earlier.map(p => (
+              <WorkCard project={p} lang={lang} size="notable" />
+            ))}
+          </div>
+        </details>
+      </section>
+    )}
+
+  </main>
+
+</BaseLayout>

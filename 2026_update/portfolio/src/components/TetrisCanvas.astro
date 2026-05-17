@@ -1,0 +1,285 @@
+---
+// TetrisCanvas.astro — Tetris decorativo para /services.
+// Simulación con drift lateral sutil. Paleta editorial.
+// Pausa cuando el mouse pasa sobre [data-tetris-pause-area] (los servicios).
+//
+// Comportamiento:
+//   - Velocidad lenta (600ms por celda)
+//   - Drift lateral cada 6-10 ticks (sutil)
+//   - Sin rotación de piezas
+//   - 7 piezas con paleta del sitio
+//   - Filas completas: fade-out 800ms
+//   - Game-over: reinicio limpio
+//   - prefers-reduced-motion: estado estático
+import type { Lang } from '../i18n/ui';
+
+interface Props {
+  lang: Lang;
+  /** Texto debajo del Tetris. */
+  caption: string;
+  /** Texto del eyebrow encima. */
+  eyebrow: string;
+}
+
+const { caption, eyebrow } = Astro.props;
+---
+
+<aside class="tetris-wrap" id="tetris-wrap">
+  <span class="tetris-eyebrow">{eyebrow}</span>
+  <div class="tetris">
+    <canvas id="tetris-canvas" width="200" height="400" aria-hidden="true"></canvas>
+  </div>
+  <p class="tetris-caption">{caption}</p>
+</aside>
+
+<script>
+(function () {
+  const canvas = document.getElementById('tetris-canvas') as HTMLCanvasElement | null;
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  const pauseAreas = document.querySelectorAll<HTMLElement>('[data-tetris-pause-area]');
+
+  // 10 cols x 20 rows
+  const COLS = 10;
+  const ROWS = 20;
+  const CELL = canvas.width / COLS;
+
+  // Paleta del sitio
+  const COLORS: Record<string, string> = {
+    I: '#C44510',  // rust principal
+    O: '#D86A35',  // rust-soft
+    T: '#A88068',  // warm brown
+    L: '#1A1815',  // ink
+    J: '#5C564E',  // ink-soft (gris cálido)
+    S: '#B8612A',  // terracotta
+    Z: '#8B7355',  // ocre cálido
+  };
+
+  // 7 piezas oficiales
+  const PIECES: Record<string, number[][]> = {
+    I: [[1, 1, 1, 1]],
+    O: [[1, 1], [1, 1]],
+    T: [[0, 1, 0], [1, 1, 1]],
+    L: [[0, 0, 1], [1, 1, 1]],
+    J: [[1, 0, 0], [1, 1, 1]],
+    S: [[0, 1, 1], [1, 1, 0]],
+    Z: [[1, 1, 0], [0, 1, 1]],
+  };
+  const TYPES = Object.keys(PIECES);
+
+  let board: (string | null)[][] = Array.from({ length: ROWS }, () => Array(COLS).fill(null));
+  let current: any = null;
+  let paused = false;
+  let clearingRows: number[] = [];
+  let clearProgress = 0;
+  // Contador interno: en cuántos ticks la pieza actual va a hacer drift lateral
+  let nextDriftAt = 0;
+  let ticksSinceSpawn = 0;
+
+  function spawnPiece() {
+    const type = TYPES[Math.floor(Math.random() * TYPES.length)];
+    const shape = PIECES[type];
+    const w = shape[0].length;
+    ticksSinceSpawn = 0;
+    // Sutil: drift en 1 o 2 ocasiones durante la caída (cada pieza tarda 15-20 ticks en caer)
+    nextDriftAt = 5 + Math.floor(Math.random() * 5); // primero drift entre tick 5 y 10
+    return {
+      type,
+      shape,
+      x: Math.floor((COLS - w) / 2),
+      y: 0,
+    };
+  }
+
+  function canPlace(piece: any, dx: number, dy: number) {
+    for (let r = 0; r < piece.shape.length; r++) {
+      for (let c = 0; c < piece.shape[r].length; c++) {
+        if (!piece.shape[r][c]) continue;
+        const nx = piece.x + c + dx;
+        const ny = piece.y + r + dy;
+        if (nx < 0 || nx >= COLS) return false;
+        if (ny >= ROWS) return false;
+        if (ny >= 0 && board[ny][nx]) return false;
+      }
+    }
+    return true;
+  }
+
+  function placePiece(piece: any) {
+    for (let r = 0; r < piece.shape.length; r++) {
+      for (let c = 0; c < piece.shape[r].length; c++) {
+        if (!piece.shape[r][c]) continue;
+        const nx = piece.x + c;
+        const ny = piece.y + r;
+        if (ny >= 0 && ny < ROWS && nx >= 0 && nx < COLS) {
+          board[ny][nx] = piece.type;
+        }
+      }
+    }
+  }
+
+  function findFullRows(): number[] {
+    const rows: number[] = [];
+    for (let r = 0; r < ROWS; r++) {
+      if (board[r].every(c => c !== null)) rows.push(r);
+    }
+    return rows;
+  }
+
+  function removeRows(rows: number[]) {
+    rows.sort((a, b) => a - b);
+    for (const r of rows) {
+      board.splice(r, 1);
+      board.unshift(Array(COLS).fill(null));
+    }
+  }
+
+  function drawCell(x: number, y: number, color: string, alpha = 1) {
+    if (!ctx) return;
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = color;
+    ctx.fillRect(x * CELL + 1, y * CELL + 1, CELL - 2, CELL - 2);
+    // Highlight superior
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.12)';
+    ctx.fillRect(x * CELL + 1, y * CELL + 1, CELL - 2, 2);
+    // Shadow inferior
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.08)';
+    ctx.fillRect(x * CELL + 1, y * CELL + CELL - 3, CELL - 2, 2);
+    ctx.globalAlpha = 1;
+  }
+
+  function drawGrid() {
+    if (!ctx) return;
+    ctx.strokeStyle = 'rgba(26, 24, 21, 0.04)';
+    ctx.lineWidth = 1;
+    for (let i = 1; i < COLS; i++) {
+      ctx.beginPath();
+      ctx.moveTo(i * CELL, 0);
+      ctx.lineTo(i * CELL, canvas.height);
+      ctx.stroke();
+    }
+    for (let i = 1; i < ROWS; i++) {
+      ctx.beginPath();
+      ctx.moveTo(0, i * CELL);
+      ctx.lineTo(canvas.width, i * CELL);
+      ctx.stroke();
+    }
+  }
+
+  function render() {
+    if (!ctx) return;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    drawGrid();
+
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        const t = board[r][c];
+        if (!t) continue;
+        let alpha = 1;
+        if (clearingRows.includes(r)) alpha = 1 - clearProgress;
+        drawCell(c, r, COLORS[t], alpha);
+      }
+    }
+
+    if (current && clearingRows.length === 0) {
+      for (let r = 0; r < current.shape.length; r++) {
+        for (let c = 0; c < current.shape[r].length; c++) {
+          if (!current.shape[r][c]) continue;
+          drawCell(current.x + c, current.y + r, COLORS[current.type]);
+        }
+      }
+    }
+  }
+
+  function tick() {
+    if (paused) return;
+    if (clearingRows.length > 0) return;
+
+    if (!current) {
+      current = spawnPiece();
+      if (!canPlace(current, 0, 0)) {
+        board = Array.from({ length: ROWS }, () => Array(COLS).fill(null));
+        current = null;
+      }
+      render();
+      return;
+    }
+
+    ticksSinceSpawn++;
+
+    // DRIFT LATERAL SUTIL: cuando llega el momento, intenta moverse
+    // 1 celda a izquierda o derecha (random). Si no puede, lo ignora.
+    if (ticksSinceSpawn === nextDriftAt) {
+      const dir = Math.random() < 0.5 ? -1 : 1;
+      if (canPlace(current, dir, 0)) {
+        current.x += dir;
+      }
+      // Programar el próximo drift (6-10 ticks más tarde)
+      nextDriftAt = ticksSinceSpawn + 6 + Math.floor(Math.random() * 5);
+    }
+
+    // Caída normal
+    if (canPlace(current, 0, 1)) {
+      current.y += 1;
+      render();
+    } else {
+      placePiece(current);
+      current = null;
+
+      const full = findFullRows();
+      if (full.length > 0) {
+        clearingRows = full;
+        clearProgress = 0;
+        animateClear();
+      } else {
+        render();
+      }
+    }
+  }
+
+  function animateClear() {
+    const duration = 800;
+    const start = performance.now();
+    function step(now: number) {
+      clearProgress = Math.min(1, (now - start) / duration);
+      render();
+      if (clearProgress < 1) {
+        requestAnimationFrame(step);
+      } else {
+        removeRows(clearingRows);
+        clearingRows = [];
+        clearProgress = 0;
+        render();
+      }
+    }
+    requestAnimationFrame(step);
+  }
+
+  // Pausa cuando el mouse está sobre las áreas marcadas
+  pauseAreas.forEach(area => {
+    area.addEventListener('mouseenter', () => { paused = true; });
+    area.addEventListener('mouseleave', () => { paused = false; });
+    area.addEventListener('focusin', () => { paused = true; });
+    area.addEventListener('focusout', () => { paused = false; });
+  });
+
+  // Reduced motion: estado estático interesante
+  const prefersReduced = window.matchMedia &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  if (prefersReduced) {
+    for (let r = 14; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        if (Math.random() > 0.3) {
+          board[r][c] = TYPES[Math.floor(Math.random() * TYPES.length)];
+        }
+      }
+    }
+    render();
+  } else {
+    render();
+    setInterval(tick, 600);
+  }
+})();
+</script>
