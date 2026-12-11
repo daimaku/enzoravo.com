@@ -9,7 +9,10 @@
 //
 // Tamaño: 14px alineado con el texto (line-height del label).
 // Color: hereda del padre via currentColor (controlable desde CSS).
-type Kind = 'steam' | 'fab' | 'googleplay' | 'github' | 'youtube' | 'web' | 'documentation' | 'download';
+type Kind =
+  | 'steam' | 'fab' | 'googleplay' | 'github' | 'youtube' | 'web' | 'documentation' | 'download'
+  // Tiendas de assets 3D (Atelier). Íconos genéricos de línea — no son los logos oficiales:
+  | 'unity' | 'gumroad' | 'artstation' | 'cgtrader' | 'turbosquid' | 'sketchfab' | 'itchio';
 
 interface Props {
   kind: Kind;
@@ -68,5 +71,70 @@ const { kind } = Astro.props;
     <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
     <polyline points="7 10 12 15 17 10"/>
     <line x1="12" y1="15" x2="12" y2="3"/>
+  </svg>
+)}
+
+{/* ===== Tiendas de assets 3D (Atelier) — íconos genéricos ===== */}
+
+{/* Cubo isométrico */}
+{kind === 'unity' && (
+  <svg class="link-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M12 2 21 7v10l-9 5-9-5V7l9-5z"/>
+    <path d="M3 7l9 5 9-5"/>
+    <line x1="12" y1="12" x2="12" y2="22"/>
+  </svg>
+)}
+
+{/* Etiqueta de precio */}
+{kind === 'gumroad' && (
+  <svg class="link-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/>
+    <circle cx="7.5" cy="7.5" r="1.5"/>
+  </svg>
+)}
+
+{/* Atril de pintor */}
+{kind === 'artstation' && (
+  <svg class="link-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <rect x="4" y="3" width="16" height="11" rx="1"/>
+    <line x1="8" y1="14" x2="5" y2="21"/>
+    <line x1="16" y1="14" x2="19" y2="21"/>
+    <line x1="12" y1="14" x2="12" y2="18"/>
+  </svg>
+)}
+
+{/* Carrito */}
+{kind === 'cgtrader' && (
+  <svg class="link-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <circle cx="9" cy="20" r="1.5"/>
+    <circle cx="18" cy="20" r="1.5"/>
+    <path d="M2 3h3l2.7 12.4a1 1 0 0 0 1 .8h9.6a1 1 0 0 0 1-.8L21 7H6.2"/>
+  </svg>
+)}
+
+{/* Paquete */}
+{kind === 'turbosquid' && (
+  <svg class="link-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <rect x="3" y="7" width="18" height="14" rx="1"/>
+    <path d="M3 7l2-4h14l2 4"/>
+    <line x1="12" y1="3" x2="12" y2="11"/>
+  </svg>
+)}
+
+{/* Órbita alrededor de un cubo */}
+{kind === 'sketchfab' && (
+  <svg class="link-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M12 8l4 2v4l-4 2-4-2v-4l4-2z"/>
+    <ellipse cx="12" cy="12" rx="10" ry="4.5"/>
+  </svg>
+)}
+
+{/* Gamepad */}
+{kind === 'itchio' && (
+  <svg class="link-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M6 8h12a4 4 0 0 1 4 4v1a4 4 0 0 1-7 2.6L14 15h-4l-1 .6A4 4 0 0 1 2 13v-1a4 4 0 0 1 4-4z"/>
+    <line x1="7" y1="10.5" x2="7" y2="13.5"/>
+    <line x1="5.5" y1="12" x2="8.5" y2="12"/>
+    <circle cx="17" cy="12" r="0.6" fill="currentColor"/>
   </svg>
 )}

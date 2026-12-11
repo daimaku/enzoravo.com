@@ -1,0 +1,27 @@
+---
+// ProjectModels.astro — en /work/[slug]: muestra los modelos del Atelier
+// que declaran `used_in: ['<slug del proyecto>']`. Si no hay ninguno, no renderiza nada.
+import ModelCard from './ModelCard.astro';
+import { getModelsUsedInProject } from '../data/models-data';
+import type { Lang } from '../i18n/ui';
+import { useTranslations } from '../i18n/ui';
+
+interface Props {
+  projectSlug: string;
+  lang: Lang;
+}
+
+const { projectSlug, lang } = Astro.props;
+const t = useTranslations(lang);
+const list = getModelsUsedInProject(projectSlug);
+---
+
+{list.length > 0 && (
+  <section class="atelier-strip">
+    <p class="work-section__eyebrow">{t.atelier.work_strip_eyebrow}</p>
+    <h2 class="work-section__title">{t.atelier.work_strip_title}{' '}<em>{t.atelier.work_strip_title_em}</em>.</h2>
+    <div class="work-grid work-grid--notable">
+      {list.map(m => <ModelCard model={m} lang={lang} />)}
+    </div>
+  </section>
+)}

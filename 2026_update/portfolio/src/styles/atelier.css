@@ -1,0 +1,276 @@
+/* =============================================================
+   ATELIER — capítulo 07: modelos 3D (v46)
+   -------------------------------------------------------------
+   Reutiliza la mayoría de las clases de /work (.work-hero, .work-section,
+   .workcard, .project-*, .gallery). Acá solo vive lo específico:
+   card de modelo, filtros, estado vacío, turntable, ficha técnica,
+   botones de tienda y franjas de vínculos.
+   ============================================================= */
+
+/* ---------- Card de modelo (extiende .workcard) ---------- */
+.modelcard[hidden] { display: none; }
+.modelcard .workcard__media { aspect-ratio: 16 / 9; }
+
+.modelcard__category {
+  position: absolute;
+  left: 0.75rem;
+  bottom: 0.75rem;
+  z-index: 3;
+  font-family: var(--f-mono);
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  padding: 0.3rem 0.6rem;
+  border-radius: 2px;
+  background: rgba(244, 239, 230, 0.92);
+  color: var(--ink);
+  border: 1px solid var(--line);
+}
+.modelcard__specs {
+  font-family: var(--f-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  color: var(--ink-tertiary);
+  text-transform: uppercase;
+  margin-top: 0.15rem;
+}
+
+/* ---------- Filtros por categoría ---------- */
+.atelier-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: -1rem 0 2rem;
+}
+.atelier-filter {
+  font-family: var(--f-mono);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  padding: 0.45rem 0.85rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  color: var(--ink-soft);
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+}
+.atelier-filter:hover { color: var(--rust); border-color: var(--rust); }
+.atelier-filter.is-active {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--paper);
+}
+.atelier-filter__count {
+  font-size: 9px;
+  opacity: 0.65;
+}
+
+/* ---------- Estado vacío ---------- */
+.atelier-empty {
+  display: grid;
+  grid-template-columns: 160px 1fr;
+  gap: 3rem;
+  align-items: center;
+}
+.atelier-empty__art {
+  color: var(--rust);
+  width: 160px;
+  aspect-ratio: 1;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--paper-deep);
+  display: grid;
+  place-items: center;
+}
+.atelier-empty__art svg { width: 110px; height: 110px; }
+.atelier-empty__wire {
+  stroke: var(--ink-tertiary);
+  stroke-dasharray: 3 4;
+  opacity: 0.6;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .atelier-empty__art svg {
+    animation: atelierFloat 6s ease-in-out infinite;
+    transform-origin: 50% 50%;
+  }
+  .atelier-empty__wire { animation: atelierDash 3s linear infinite; }
+}
+@keyframes atelierFloat {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50%      { transform: translateY(-6px) rotate(2deg); }
+}
+@keyframes atelierDash { to { stroke-dashoffset: -28; } }
+@media (max-width: 640px) {
+  .atelier-empty { grid-template-columns: 1fr; gap: 1.5rem; }
+}
+
+/* ---------- Turntable ---------- */
+.turntable { margin: 3rem 0 0; }
+.turntable__frame {
+  position: relative;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--paper-deep);
+  aspect-ratio: 16 / 9;
+}
+.turntable__media {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.turntable__badge {
+  position: absolute;
+  top: 0.85rem;
+  right: 0.85rem;
+  font-family: var(--f-mono);
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  padding: 0.3rem 0.6rem;
+  border-radius: 2px;
+  background: rgba(26, 24, 21, 0.75);
+  color: var(--paper);
+  pointer-events: none;
+}
+
+/* ---------- Ficha técnica ---------- */
+.specs {
+  margin-top: 3rem;
+  padding-top: 2.5rem;
+  border-top: 1px solid var(--line);
+}
+.specs__title {
+  font-family: var(--f-display);
+  font-size: clamp(1.6rem, 3vw, 2.1rem);
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  margin-bottom: 1.75rem;
+}
+.specs__title em { font-style: italic; color: var(--rust); }
+.specs__grid {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 2.5rem;
+  max-width: 760px;
+}
+.specs__row {
+  display: grid;
+  grid-template-columns: minmax(120px, 42%) 1fr;
+  gap: 1rem;
+  align-items: baseline;
+  padding: 0.7rem 0;
+  border-bottom: 1px dashed var(--line);
+}
+.specs__row dt {
+  font-family: var(--f-mono);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-tertiary);
+}
+.specs__row dd {
+  margin: 0;
+  font-family: var(--f-display);
+  font-size: 1.05rem;
+  color: var(--ink);
+}
+.specs__chips { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.specs__chips span {
+  font-family: var(--f-mono);
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  padding: 0.25rem 0.55rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--paper-deep);
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+.specs__flag { display: inline-flex; align-items: center; gap: 0.45rem; }
+.specs__flag span { font-size: 0.7rem; }
+.specs__flag--yes span { color: var(--rust); }
+.specs__flag--no { color: var(--ink-tertiary); }
+@media (max-width: 720px) {
+  .specs__grid { grid-template-columns: 1fr; }
+}
+
+/* ---------- Botones de tienda ---------- */
+.store-buttons {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  gap: 0.6rem;
+}
+.store-buttons--stack { flex-direction: column; }
+.store-buttons--row { flex-wrap: wrap; }
+
+.store-btn {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 0.95rem;
+  border: 1px solid var(--ink);
+  border-radius: 4px;
+  background: var(--paper);
+  color: var(--ink);
+  transition: background 0.18s ease, color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
+}
+.store-btn:hover {
+  background: var(--ink);
+  color: var(--paper);
+  transform: translate(-2px, -2px);
+  box-shadow: 3px 3px 0 var(--rust);
+}
+.store-btn .link-icon {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  color: var(--rust);
+}
+.store-btn:hover .link-icon { color: var(--rust-soft); }
+.store-btn__label {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+  flex: 1;
+}
+.store-btn__pre {
+  font-family: var(--f-mono);
+  font-size: 9px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  opacity: 0.65;
+}
+.store-btn__name {
+  font-family: var(--f-display);
+  font-size: 1.1rem;
+}
+.store-btn__arrow { color: var(--rust); }
+.store-buttons--row .store-btn { padding: 0.6rem 0.9rem; }
+
+.store-note {
+  margin-top: 0.85rem;
+  font-family: var(--f-display);
+  font-style: italic;
+  font-size: 0.95rem;
+  color: var(--ink-tertiary);
+}
+.store-note--soon { margin-top: 0; color: var(--ink-soft); }
+
+/* ---------- Detalles ---------- */
+.model-date::first-letter { text-transform: uppercase; }
+
+/* ---------- Franjas "Seen in" / "More pieces" / strip en /work ---------- */
+.atelier-strip {
+  margin-top: var(--section-y);
+  padding-top: calc(var(--section-y) * 0.6);
+  border-top: 1px solid var(--ink);
+}
+.atelier-strip .work-section__title { margin-bottom: 2rem; }

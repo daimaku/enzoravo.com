@@ -6,20 +6,30 @@
 //   - Click en imagen principal abre lightbox <dialog>
 //   - Navegación con teclado en lightbox (← → Esc)
 //   - Fallback elegante si las imágenes no cargan
-import type { Project } from '../data/work-data';
+//
+// Reutilizable: /work pasa el Project tal cual; /atelier pasa
+// { slug, title, screenshots: model.renders } + basePath='/img/atelier'.
 import type { Lang } from '../i18n/ui';
 
-interface Props {
-  project: Project;
-  lang: Lang;
+interface GalleryItem {
+  slug: string;
+  title: string;
+  screenshots: string[];
 }
 
-const { project, lang } = Astro.props;
+interface Props {
+  project: GalleryItem;
+  lang: Lang;
+  /** Carpeta base de las imágenes. Default: /img/work */
+  basePath?: string;
+}
+
+const { project, lang, basePath = '/img/work' } = Astro.props;
 
 // Compongo la lista completa de imágenes — cover primero, después screenshots
 const allImages = [
-  `/img/work/${project.slug}/cover.jpg`,
-  ...project.screenshots.map(s => `/img/work/${project.slug}/${s}`),
+  `${basePath}/${project.slug}/cover.jpg`,
+  ...project.screenshots.map(s => `${basePath}/${project.slug}/${s}`),
 ];
 ---
 

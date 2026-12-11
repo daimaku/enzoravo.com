@@ -3,6 +3,7 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
 import WorkGallery from '../../../components/WorkGallery.astro';
 import WorkVideo from '../../../components/WorkVideo.astro';
 import LinkIcon from '../../../components/LinkIcon.astro';
+import ProjectModels from '../../../components/ProjectModels.astro';
 import { useTranslations } from '../../../i18n/ui';
 import { projects, getAdjacentProjects, type Project } from '../../../data/work-data';
 
@@ -129,6 +130,9 @@ const description = project.summary_es;
         playLabel={t.work.video_play}
       />
     )}
+
+    <!-- ============== MODELOS DEL ATELIER (si alguno declara used_in este proyecto) ============== -->
+    <ProjectModels projectSlug={project.slug} lang={lang} />
 
     <nav class="project-nav" aria-label="Project navigation">
       {prev ? (

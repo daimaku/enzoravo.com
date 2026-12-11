@@ -1,0 +1,79 @@
+---
+// ModelTurntable.astro — video o GIF del modelo girando.
+// Si el modelo no tiene `turntable`, este componente no renderiza nada.
+//   - .mp4 / .webm → <video> silencioso en loop. Se reproduce solo cuando está en
+//     pantalla (IntersectionObserver) y no se carga hasta acercarse (preload="none").
+//     Con prefers-reduced-motion: no autoplay, muestra controles.
+//   - .gif         → <img loading="lazy">
+import { type Model3D, modelImageBase, modelCover } from '../data/models-data';
+import type { Lang } from '../i18n/ui';
+import { useTranslations } from '../i18n/ui';
+
+interface Props {
+  model: Model3D;
+  lang: Lang;
+}
+
+const { model, lang } = Astro.props;
+const t = useTranslations(lang);
+
+const file = model.turntable?.trim();
+const src = file ? `${modelImageBase(model.slug)}/${file}` : null;
+const ext = file ? file.split('.').pop()?.toLowerCase() : null;
+const isGif = ext === 'gif';
+const mime = ext === 'webm' ? 'video/webm' : 'video/mp4';
+---
+
+{src && (
+  <section class="turntable">
+    <p class="project-section__eyebrow">{t.atelier.turntable_eyebrow}</p>
+    <div class="turntable__frame">
+      {isGif ? (
+        <img src={src} alt={`${model.title} — turntable`} loading="lazy" class="turntable__media" />
+      ) : (
+        <video
+          class="turntable__media"
+          muted
+          loop
+          playsinline
+          preload="none"
+          poster={modelCover(model.slug)}
+          data-turntable
+          aria-label={`${model.title} — turntable`}
+        >
+          <source src={src} type={mime} />
+        </video>
+      )}
+      <span class="turntable__badge" aria-hidden="true">360°</span>
+    </div>
+  </section>
+)}
+
+<script>
+  const videos = document.querySelectorAll<HTMLVideoElement>('video[data-turntable]');
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  videos.forEach(video => {
+    if (reduce) {
+      video.controls = true;
+      video.preload = 'metadata';
+      return;
+    }
+    if (!('IntersectionObserver' in window)) {
+      video.preload = 'auto';
+      video.play().catch(() => { video.controls = true; });
+      return;
+    }
+    const io = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          if (video.preload === 'none') video.preload = 'auto';
+          video.play().catch(() => { video.controls = true; });
+        } else {
+          video.pause();
+        }
+      });
+    }, { rootMargin: '200px 0px', threshold: 0.15 });
+    io.observe(video);
+  });
+</script>

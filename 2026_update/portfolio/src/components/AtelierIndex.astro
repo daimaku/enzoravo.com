@@ -1,0 +1,125 @@
+---
+// AtelierIndex.astro — contenido del listado /atelier/ (EN y ES).
+// Las páginas src/pages/atelier/index.astro y src/pages/es/atelier/index.astro
+// solo envuelven este componente con su idioma.
+//
+// Estructura:
+//   - Hero
+//   - Colección: filtros por categoría (si hay más de una) + grilla de ModelCard
+//     → si todavía no hay modelos publicados: estado vacío "On the bench"
+//   - Storefronts: perfiles de vendedor (storefronts[] en models-data.ts)
+import BaseLayout from '../layouts/BaseLayout.astro';
+import ModelCard from './ModelCard.astro';
+import StoreButtons from './StoreButtons.astro';
+import { useTranslations, type Lang } from '../i18n/ui';
+import { getPublishedModels, storefronts, CATEGORY_LABELS, type ModelCategory } from '../data/models-data';
+import { buildAtelierSchema } from '../data/atelier-schema';
+
+interface Props { lang: Lang; }
+const { lang } = Astro.props;
+const t = useTranslations(lang);
+const a = t.atelier;
+
+const models = getPublishedModels();
+const categories = [...new Set(models.map(m => m.category))] as ModelCategory[];
+const hasStorefronts = storefronts.some(s => s.url && s.url.trim());
+
+const title = lang === 'en'
+  ? 'Atelier · 3D Models · Vincenzo Ravo'
+  : 'Atelier · Modelos 3D · Vincenzo Ravo';
+const description = lang === 'en'
+  ? 'Game-ready 3D models by Vincenzo Ravo, released on Fab, the Unity Asset Store and other marketplaces. Renders, turntables and full technical sheets.'
+  : 'Modelos 3D listos para juegos de Vincenzo Ravo, publicados en Fab, Unity Asset Store y otras tiendas. Renders, turntables y fichas técnicas completas.';
+
+const schema = buildAtelierSchema(models, lang, description);
+---
+
+<BaseLayout lang={lang} title={title} description={description}>
+  <script slot="head" type="application/ld+json" set:html={JSON.stringify(schema)} />
+
+  <main class="work-page atelier-page">
+
+    <!-- ============== HERO ============== -->
+    <section class="work-hero atelier-hero">
+      <p class="work-hero__eyebrow">{a.eyebrow}</p>
+      <h1 class="work-hero__title">{a.hero_title}{' '}<em>{a.hero_title_em}</em>.</h1>
+      <p class="work-hero__lead">{a.hero_lead}</p>
+    </section>
+
+    <!-- ============== COLECCIÓN (o estado vacío) ============== -->
+    {models.length > 0 ? (
+      <section class="work-section">
+        <p class="work-section__eyebrow">{a.collection_eyebrow}</p>
+        <h2 class="work-section__title">{a.collection_title}{' '}<em>{a.collection_title_em}</em>.</h2>
+        <p class="work-section__intro">{a.collection_intro}</p>
+
+        {categories.length > 1 && (
+          <div class="atelier-filters" role="group" aria-label={a.filter_label} data-atelier-filters>
+            <button type="button" class="atelier-filter is-active" data-filter="all" aria-pressed="true">
+              {a.filter_all} <span class="atelier-filter__count">{models.length}</span>
+            </button>
+            {categories.map(c => (
+              <button type="button" class="atelier-filter" data-filter={c} aria-pressed="false">
+                {CATEGORY_LABELS[c][lang]}
+                <span class="atelier-filter__count">{models.filter(m => m.category === c).length}</span>
+              </button>
+            ))}
+          </div>
+        )}
+
+        <div class="work-grid work-grid--notable atelier-grid" data-atelier-grid>
+          {models.map(m => <ModelCard model={m} lang={lang} />)}
+        </div>
+      </section>
+    ) : (
+      <section class="work-section atelier-empty">
+        <div class="atelier-empty__art" aria-hidden="true">
+          <svg viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round">
+            <path class="atelier-empty__cube" d="M60 18 96 38v44L60 102 24 82V38L60 18z" />
+            <path class="atelier-empty__cube" d="M24 38l36 20 36-20M60 58v44" />
+            <path class="atelier-empty__wire" d="M42 28l36 20M42 92V48M78 92V48M24 60l36 20 36-20" />
+          </svg>
+        </div>
+        <div>
+          <p class="work-section__eyebrow">{a.empty_eyebrow}</p>
+          <h2 class="work-section__title">{a.empty_title}{' '}<em>{a.empty_title_em}</em>.</h2>
+          <p class="work-section__intro">{a.empty_text}</p>
+        </div>
+      </section>
+    )}
+
+    <!-- ============== STOREFRONTS ============== -->
+    {hasStorefronts && (
+      <section class="work-section">
+        <p class="work-section__eyebrow">{a.stores_eyebrow}</p>
+        <h2 class="work-section__title">{a.stores_title}{' '}<em>{a.stores_title_em}</em>.</h2>
+        <p class="work-section__intro">{a.stores_intro}</p>
+        <StoreButtons stores={storefronts} lang={lang} variant="row" />
+      </section>
+    )}
+
+  </main>
+</BaseLayout>
+
+<script>
+  // Filtro por categoría (solo si hay filtros renderizados)
+  const bar = document.querySelector<HTMLElement>('[data-atelier-filters]');
+  const grid = document.querySelector<HTMLElement>('[data-atelier-grid]');
+  if (bar && grid) {
+    const buttons = bar.querySelectorAll<HTMLButtonElement>('[data-filter]');
+    const cards = grid.querySelectorAll<HTMLElement>('[data-category]');
+    buttons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const f = btn.dataset.filter;
+        buttons.forEach(b => {
+          const on = b === btn;
+          b.classList.toggle('is-active', on);
+          b.setAttribute('aria-pressed', String(on));
+        });
+        cards.forEach(card => {
+          card.hidden = !(f === 'all' || card.dataset.category === f);
+        });
+      });
+    });
+  }
+</script>

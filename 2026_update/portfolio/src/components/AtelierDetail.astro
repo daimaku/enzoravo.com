@@ -1,0 +1,181 @@
+---
+// AtelierDetail.astro — contenido del detalle /atelier/[slug]/ (EN y ES).
+// Las páginas [slug].astro de cada idioma solo envuelven este componente.
+//
+// Estructura:
+//   - Back link + hero (estado, título, subtítulo)
+//   - Galería (cover + renders) con lightbox — reutiliza WorkGallery
+//   - Turntable (si existe)
+//   - Main: descripción + ficha técnica  |  Aside: tiendas, detalles, etiquetas
+//   - Video de YouTube (si existe) — reutiliza WorkVideo
+//   - "Seen in these projects" (used_in) + "More pieces" (relacionados)
+//   - Prev / Next
+import BaseLayout from '../layouts/BaseLayout.astro';
+import WorkGallery from './WorkGallery.astro';
+import WorkVideo from './WorkVideo.astro';
+import WorkCard from './WorkCard.astro';
+import ModelCard from './ModelCard.astro';
+import ModelTurntable from './ModelTurntable.astro';
+import ModelSpecs from './ModelSpecs.astro';
+import StoreButtons from './StoreButtons.astro';
+import { useTranslations, type Lang } from '../i18n/ui';
+import {
+  type Model3D, STATUS_LABELS, CATEGORY_LABELS,
+  getAdjacentModels, getRelatedModels, modelCover,
+} from '../data/models-data';
+import { getProjectBySlug, type Project } from '../data/work-data';
+import { buildModelSchema } from '../data/atelier-schema';
+
+interface Props { model: Model3D; lang: Lang; }
+const { model, lang } = Astro.props;
+const t = useTranslations(lang);
+const a = t.atelier;
+
+const base = lang === 'es' ? '/es/atelier/' : '/atelier/';
+const { prev, next } = getAdjacentModels(model.slug);
+const related = getRelatedModels(model);
+const usedIn = (model.used_in ?? [])
+  .map(s => getProjectBySlug(s))
+  .filter((p): p is Project => Boolean(p));
+
+const STATUS_CLASS = { available: 'published', in_progress: 'in_progress', coming_soon: 'prototype' } as const;
+
+const dateFmt = new Intl.DateTimeFormat(lang === 'en' ? 'en-US' : 'es-AR', { month: 'long', year: 'numeric' })
+  .format(new Date(`${model.date}T12:00:00`));
+
+const title = `${model.title} · Atelier · Vincenzo Ravo`;
+const description = lang === 'en' ? model.summary_en : model.summary_es;
+const paragraphs = lang === 'en' ? model.description_en : model.description_es;
+const schema = buildModelSchema(model, lang);
+const hasStores = model.stores.some(s => s.url && s.url.trim());
+---
+
+<BaseLayout lang={lang} title={title} description={description} ogImage={modelCover(model.slug)}>
+  <script slot="head" type="application/ld+json" set:html={JSON.stringify(schema)} />
+
+  <main class="project-page model-page">
+
+    <a href={base} class="project-back">← {a.back}</a>
+
+    <!-- ============== HERO ============== -->
+    <section class="project-hero">
+      <div class="project-hero__meta">
+        <span class={`project-hero__status project-hero__status--${STATUS_CLASS[model.status]}`}>
+          <span class="project-hero__status-dot" aria-hidden="true"></span>
+          {STATUS_LABELS[model.status][lang]} · {model.date.slice(0, 4)}
+        </span>
+      </div>
+      <h1 class="project-hero__title">{model.title}</h1>
+      <p class="project-hero__type">{lang === 'en' ? model.type_en : model.type_es}</p>
+    </section>
+
+    <!-- ============== GALERÍA ============== -->
+    <WorkGallery
+      project={{ slug: model.slug, title: model.title, screenshots: model.renders }}
+      lang={lang}
+      basePath="/img/atelier"
+    />
+
+    <!-- ============== TURNTABLE (si existe) ============== -->
+    <ModelTurntable model={model} lang={lang} />
+
+    <!-- ============== CONTENIDO ============== -->
+    <div class="project-layout">
+
+      <div class="project-main">
+        <section class="project-section">
+          <p class="project-section__eyebrow">{a.about_model}</p>
+          {paragraphs.map(p => <p class="project-paragraph">{p}</p>)}
+        </section>
+
+        <ModelSpecs model={model} lang={lang} />
+      </div>
+
+      <aside class="project-aside">
+        <div class="project-aside__block">
+          <p class="project-aside__label">{a.buy_label}</p>
+          {hasStores ? (
+            <>
+              <StoreButtons stores={model.stores} lang={lang} variant="stack" />
+              <p class="store-note">{a.no_price_note}</p>
+            </>
+          ) : (
+            <p class="store-note store-note--soon">{a.no_stores}</p>
+          )}
+        </div>
+
+        <div class="project-aside__block">
+          <p class="project-aside__label">{a.details_label}</p>
+          <dl class="project-aside__details">
+            <dt>{a.category_label}</dt><dd class="project-aside__category">{CATEGORY_LABELS[model.category][lang]}</dd>
+            <dt>{a.status_label}</dt><dd>{STATUS_LABELS[model.status][lang]}</dd>
+            <dt>{a.published_label}</dt><dd class="model-date">{dateFmt}</dd>
+            {model.collection && (<><dt>{a.collection_label}</dt><dd>{model.collection}</dd></>)}
+          </dl>
+        </div>
+
+        {model.tags && model.tags.length > 0 && (
+          <div class="project-aside__block">
+            <p class="project-aside__label">{a.tags_label}</p>
+            <div class="project-aside__stack">
+              {model.tags.map(tag => <span>{tag}</span>)}
+            </div>
+          </div>
+        )}
+      </aside>
+
+    </div>
+
+    <!-- ============== VIDEO DE YOUTUBE (si existe) ============== -->
+    {model.video_url && (
+      <WorkVideo
+        url={model.video_url}
+        lang={lang}
+        eyebrowLabel={a.video_eyebrow}
+        titleLabel={a.video_title}
+        playLabel={a.video_play}
+      />
+    )}
+
+    <!-- ============== USADO EN PROYECTOS ============== -->
+    {usedIn.length > 0 && (
+      <section class="atelier-strip">
+        <p class="work-section__eyebrow">{a.used_in_eyebrow}</p>
+        <h2 class="work-section__title">{a.used_in_title}{' '}<em>{a.used_in_title_em}</em>.</h2>
+        <div class="work-grid work-grid--notable">
+          {usedIn.map(p => <WorkCard project={p} lang={lang} size="notable" />)}
+        </div>
+      </section>
+    )}
+
+    <!-- ============== RELACIONADOS ============== -->
+    {related.length > 0 && (
+      <section class="atelier-strip">
+        <p class="work-section__eyebrow">{a.related_eyebrow}</p>
+        <h2 class="work-section__title">{a.related_title}{' '}<em>{a.related_title_em}</em>.</h2>
+        <div class="work-grid work-grid--notable">
+          {related.map(m => <ModelCard model={m} lang={lang} />)}
+        </div>
+      </section>
+    )}
+
+    <!-- ============== PREV / NEXT ============== -->
+    {(prev || next) && (
+      <nav class="project-nav" aria-label="Model navigation">
+        {prev ? (
+          <a href={`${base}${prev.slug}/`} class="project-nav__link project-nav__link--prev">
+            <span class="project-nav__direction">← {a.previous}</span>
+            <span class="project-nav__title">{prev.title}</span>
+          </a>
+        ) : <span></span>}
+        {next ? (
+          <a href={`${base}${next.slug}/`} class="project-nav__link project-nav__link--next">
+            <span class="project-nav__direction">{a.next} →</span>
+            <span class="project-nav__title">{next.title}</span>
+          </a>
+        ) : <span></span>}
+      </nav>
+    )}
+
+  </main>
+</BaseLayout>

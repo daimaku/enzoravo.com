@@ -1,0 +1,90 @@
+---
+// ModelCard.astro — card de un modelo 3D para la grilla del /atelier.
+// Reutiliza el look de WorkCard (.workcard) + una línea técnica propia (.modelcard__specs).
+//   - cover con crossfade al primer render en hover
+//   - badge de estado (Available / On the bench / Coming soon)
+//   - línea técnica: tris · resolución · motores
+import {
+  type Model3D, STATUS_LABELS, CATEGORY_LABELS,
+  modelCover, modelImageBase, formatCompact,
+} from '../data/models-data';
+import type { Lang } from '../i18n/ui';
+import { useTranslations } from '../i18n/ui';
+
+interface Props {
+  model: Model3D;
+  lang: Lang;
+}
+
+const { model, lang } = Astro.props;
+const t = useTranslations(lang);
+
+const href = lang === 'es' ? `/es/atelier/${model.slug}/` : `/atelier/${model.slug}/`;
+const cover = modelCover(model.slug);
+const preview = model.renders.length > 0 ? `${modelImageBase(model.slug)}/${model.renders[0]}` : null;
+const initials = model.title.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
+
+// Mapeo de estado → clases de color ya existentes en WorkCard
+const STATUS_CLASS = { available: 'published', in_progress: 'in_progress', coming_soon: 'prototype' } as const;
+const statusClass = STATUS_CLASS[model.status];
+
+// Línea técnica compacta
+const s = model.specs;
+const specBits: string[] = [];
+const polyCount = s.triangles ?? s.polygons;
+if (polyCount) specBits.push(`${formatCompact(polyCount)} ${s.triangles ? 'tris' : 'polys'}`);
+if (s.texture_resolution) specBits.push(s.texture_resolution);
+if (s.engines && s.engines.length) {
+  // "Unity 6 · URP" + "Unity 6 · HDRP" → "Unity"; "Unreal Engine 5" → "Unreal"
+  const short = [...new Set(s.engines.map(e => e.split(/[\s·]/)[0]))];
+  specBits.push(short.join(' / '));
+}
+---
+
+<a
+  href={href}
+  class={`workcard workcard--notable modelcard`}
+  data-category={model.category}
+>
+  <div class="workcard__media modelcard__media">
+    <img
+      src={cover}
+      alt={model.title}
+      class="workcard__img workcard__img--cover"
+      loading="lazy"
+      onerror="this.style.display='none';this.parentElement.classList.add('workcard__media--fallback')"
+    />
+    {preview && (
+      <img
+        src={preview}
+        alt=""
+        class="workcard__img workcard__img--preview"
+        loading="lazy"
+        aria-hidden="true"
+        onerror="this.style.display='none'"
+      />
+    )}
+    <span class="workcard__fallback" aria-hidden="true">{initials}</span>
+    <span class="modelcard__category">{CATEGORY_LABELS[model.category][lang]}</span>
+  </div>
+
+  <div class="workcard__body">
+    <div class="workcard__meta">
+      <span class={`workcard__status workcard__status--${statusClass}`}>
+        <span class="workcard__status-dot" aria-hidden="true"></span>
+        {STATUS_LABELS[model.status][lang]} · {model.date.slice(0, 4)}
+      </span>
+    </div>
+
+    <h3 class="workcard__title">{model.title}</h3>
+    <p class="workcard__type">{lang === 'en' ? model.type_en : model.type_es}</p>
+
+    {specBits.length > 0 && (
+      <p class="modelcard__specs">{specBits.join(' · ')}</p>
+    )}
+
+    <span class="workcard__cta">
+      {t.atelier.card_cta} <span aria-hidden="true">→</span>
+    </span>
+  </div>
+</a>

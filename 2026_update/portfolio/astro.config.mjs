@@ -32,12 +32,12 @@ export default defineConfig({
           item.priority = 1.0;
           item.changefreq = 'monthly';
         }
-        // Páginas principales (about, resume, services, work, notes, contact)
-        else if (/^https:\/\/www\.enzoravo\.com\/(es\/)?(about|resume|services|work|notes|contact)\/$/.test(item.url)) {
+        // Páginas principales (about, resume, services, work, notes, contact, atelier)
+        else if (/^https:\/\/www\.enzoravo\.com\/(es\/)?(about|resume|services|work|notes|contact|atelier)\/$/.test(item.url)) {
           item.priority = 0.8;
           item.changefreq = 'monthly';
         }
-        // Páginas detalle (work/[slug], notes/[slug])
+        // Páginas detalle (work/[slug], notes/[slug], atelier/[slug])
         else {
           item.priority = 0.6;
           item.changefreq = 'monthly';

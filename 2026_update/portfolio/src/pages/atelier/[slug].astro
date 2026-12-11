@@ -1,0 +1,19 @@
+---
+// /atelier/[slug] — página detalle por modelo (EN).
+// Genera una página estática por cada modelo publicado (sin drafts).
+// Todo el contenido vive en components/AtelierDetail.astro (compartido con ES).
+import AtelierDetail from '../../components/AtelierDetail.astro';
+import { getPublishedModels, type Model3D } from '../../data/models-data';
+
+export async function getStaticPaths() {
+  return getPublishedModels().map(m => ({
+    params: { slug: m.slug },
+    props: { model: m },
+  }));
+}
+
+interface Props { model: Model3D; }
+const { model } = Astro.props;
+---
+
+<AtelierDetail model={model} lang="en" />

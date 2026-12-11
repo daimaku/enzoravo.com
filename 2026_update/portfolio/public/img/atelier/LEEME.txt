@@ -1,0 +1,14 @@
+Imágenes del Atelier (capítulo 07)
+==================================
+
+Una carpeta por modelo, con el mismo nombre que su `slug` en src/data/models-data.ts:
+
+  public/img/atelier/<slug>/cover.jpg        1600x900  (obligatoria — card, galería, og:image)
+  public/img/atelier/<slug>/render-01.jpg    1600x900  (opcionales — se listan en `renders`)
+  public/img/atelier/<slug>/render-02.jpg    ...
+  public/img/atelier/<slug>/turntable.mp4    (opcional — o .webm o .gif; se indica en `turntable`)
+
+Turntable recomendado: MP4 H.264, 1280x720 o 1600x900, sin audio, 6-10 s en loop, < 3 MB.
+Un GIF pesa mucho más que un MP4 para la misma calidad: preferí MP4.
+
+Nunca subas acá el archivo del modelo (FBX/OBJ/GLB/etc.): el sitio solo muestra imágenes y video.

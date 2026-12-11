@@ -1,0 +1,4 @@
+(crea los archivos en dist para subir al hosting)
+npm run build
+(para probarlo localmente)
+npm run preview

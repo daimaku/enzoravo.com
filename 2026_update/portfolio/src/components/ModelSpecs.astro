@@ -1,0 +1,75 @@
+---
+// ModelSpecs.astro — ficha técnica del modelo.
+// Solo muestra las filas que tienen valor en model.specs (todas son opcionales).
+import { type Model3D, type ModelSpecs as Specs, formatCount } from '../data/models-data';
+import type { Lang } from '../i18n/ui';
+import { useTranslations } from '../i18n/ui';
+
+interface Props {
+  model: Model3D;
+  lang: Lang;
+}
+
+const { model, lang } = Astro.props;
+const t = useTranslations(lang);
+const L = t.atelier.spec;
+const s = model.specs;
+
+type Row = { key: keyof Specs; label: string; value?: string; chips?: string[]; flag?: boolean };
+
+const yesNo = (v: boolean) => (v ? t.atelier.yes : t.atelier.no);
+const num = (v: number | undefined) => (v === undefined ? undefined : formatCount(v, lang));
+
+const rows: Row[] = [];
+const push = (r: Row) => {
+  if (r.value !== undefined || (r.chips && r.chips.length)) rows.push(r);
+};
+
+push({ key: 'polygons', label: L.polygons, value: num(s.polygons) });
+push({ key: 'triangles', label: L.triangles, value: num(s.triangles) });
+push({ key: 'vertices', label: L.vertices, value: num(s.vertices) });
+push({ key: 'textures', label: L.textures, value: s.textures });
+push({ key: 'texture_resolution', label: L.texture_resolution, value: s.texture_resolution });
+push({ key: 'materials', label: L.materials, value: num(s.materials) });
+push({ key: 'formats', label: L.formats, chips: s.formats });
+push({ key: 'engines', label: L.engines, chips: s.engines });
+
+// LODs / animado aceptan boolean o número
+if (s.lods !== undefined) {
+  push({ key: 'lods', label: L.lods, value: typeof s.lods === 'number' ? String(s.lods) : yesNo(s.lods), flag: s.lods !== false && s.lods !== 0 });
+}
+if (s.animated !== undefined) {
+  push({ key: 'animated', label: L.animated, value: typeof s.animated === 'number' ? String(s.animated) : yesNo(s.animated), flag: s.animated !== false && s.animated !== 0 });
+}
+
+// Booleanos simples
+(['rigged', 'game_ready', 'mobile_ready', 'pbr', 'uv_unwrapped', 'collision', 'real_world_scale'] as const).forEach(k => {
+  const v = s[k];
+  if (typeof v === 'boolean') push({ key: k, label: L[k], value: yesNo(v), flag: v });
+});
+---
+
+{rows.length > 0 && (
+  <section class="specs">
+    <p class="project-section__eyebrow">{t.atelier.specs_eyebrow}</p>
+    <h2 class="specs__title">{t.atelier.specs_title}{' '}<em>{t.atelier.specs_title_em}</em>.</h2>
+    <dl class="specs__grid">
+      {rows.map(r => (
+        <div class="specs__row">
+          <dt>{r.label}</dt>
+          <dd>
+            {r.chips ? (
+              <span class="specs__chips">{r.chips.map(c => <span>{c}</span>)}</span>
+            ) : r.flag !== undefined ? (
+              <span class={`specs__flag specs__flag--${r.flag ? 'yes' : 'no'}`}>
+                <span aria-hidden="true">{r.flag ? '●' : '○'}</span> {r.value}
+              </span>
+            ) : (
+              r.value
+            )}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  </section>
+)}

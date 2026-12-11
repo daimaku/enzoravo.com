@@ -1,6 +1,10 @@
 // socials.ts — perfiles sociales del footer.
 // Cada uno trae su SVG inline para no depender de un icon font (FontAwesome / etc).
 // Esto mantiene el sitio ligero (un solo HTTP request por página, todo SSR).
+//
+// Si `href` está vacío (''), el ícono NO se muestra en el footer.
+// ArtStation y Sketchfab (arte 3D) quedan listos: completá el href cuando tengas el perfil.
+// Sus íconos son genéricos de línea (atril / cubo en órbita), no los logos oficiales.
 
 export interface Social {
   id: string;
@@ -51,6 +55,18 @@ export const socials: Social[] = [
     label: 'Fab',
     href: 'https://www.fab.com/sellers/VincenzoRavo',
     icon: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 3h18v4H7v4h11v4H7v6H3V3z"/></svg>',
+  },
+  {
+    id: 'artstation',
+    label: 'ArtStation',
+    href: '', // ej: 'https://www.artstation.com/vincenzoravo'
+    icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="11" rx="1"/><line x1="8" y1="14" x2="5" y2="21"/><line x1="16" y1="14" x2="19" y2="21"/><line x1="12" y1="14" x2="12" y2="18"/></svg>',
+  },
+  {
+    id: 'sketchfab',
+    label: 'Sketchfab',
+    href: '', // ej: 'https://sketchfab.com/vincenzoravo'
+    icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8l4 2v4l-4 2-4-2v-4l4-2z"/><ellipse cx="12" cy="12" rx="10" ry="4.5"/></svg>',
   },
   {
     id: 'facebook',

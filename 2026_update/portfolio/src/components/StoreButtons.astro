@@ -1,0 +1,36 @@
+---
+// StoreButtons.astro — botones a las tiendas ("View on Fab", "View on Unity Asset Store"...).
+// Se usa en el aside del detalle (variant="stack") y en "Storefronts" del listado (variant="row").
+// Las tiendas con url vacía se omiten.
+import LinkIcon from './LinkIcon.astro';
+import { type ModelStore, STORE_NAMES } from '../data/models-data';
+import type { Lang } from '../i18n/ui';
+import { useTranslations } from '../i18n/ui';
+
+interface Props {
+  stores: ModelStore[];
+  lang: Lang;
+  variant?: 'stack' | 'row';
+}
+
+const { stores, lang, variant = 'stack' } = Astro.props;
+const t = useTranslations(lang);
+const list = stores.filter(s => s.url && s.url.trim() !== '');
+---
+
+{list.length > 0 && (
+  <ul class={`store-buttons store-buttons--${variant}`}>
+    {list.map(s => (
+      <li>
+        <a href={s.url} target="_blank" rel="noopener" class="store-btn" data-store={s.kind}>
+          <LinkIcon kind={s.kind} />
+          <span class="store-btn__label">
+            {variant === 'stack' && <span class="store-btn__pre">{t.atelier.view_on}</span>}
+            <span class="store-btn__name">{STORE_NAMES[s.kind]}</span>
+          </span>
+          <span aria-hidden="true" class="store-btn__arrow">↗</span>
+        </a>
+      </li>
+    ))}
+  </ul>
+)}

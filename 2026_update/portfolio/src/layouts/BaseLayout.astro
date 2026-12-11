@@ -5,25 +5,83 @@ import Masthead from '../components/Masthead.astro';
 import Chapters from '../components/Chapters.astro';
 import Footer from '../components/Footer.astro';
 import '../styles/global.css';
+import '../styles/transitions.css';
+import '../styles/atelier.css';
 import type { Lang } from '../i18n/ui';
 
 interface Props {
   lang: Lang;
   title: string;
   description: string;
+  /** Imagen para Open Graph / Twitter (ruta absoluta del sitio). Default: /og-image.jpg */
+  ogImage?: string;
 }
 
-const { lang, title, description } = Astro.props;
+const { lang, title, description, ogImage: ogImagePath = '/og-image.jpg' } = Astro.props;
 const canonical = new URL(Astro.url.pathname, Astro.site).toString();
-const ogImage = new URL('/og-image.jpg', Astro.site).toString();
+const ogImage = new URL(ogImagePath, Astro.site).toString();
+
+// Capítulo actual (cover/about/resume/services/work/notes/contact).
+// Lo usa transitions.css para elegir el efecto de entrada/salida.
+// Las páginas detalle (/work/[slug], /notes/[slug], /atelier/[slug]) heredan el de su sección.
+const chapterPath = Astro.url.pathname.replace(/^\/es(?=\/|$)/, '');
+const chapterSeg = chapterPath.split('/').filter(Boolean)[0] ?? '';
+const knownChapters = ['about', 'resume', 'services', 'work', 'notes', 'contact', 'atelier'];
+const chapter = knownChapters.includes(chapterSeg) ? chapterSeg : 'cover';
 ---
 
 <!DOCTYPE html>
-<html lang={lang}>
+<html lang={lang} data-chapter={chapter}>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#F4EFE6" />
+
+    <!-- Transiciones de página: fallback para navegadores sin View Transitions
+         entre documentos (Firefox). Va inline en el <head> para que la clase
+         de entrada exista antes del primer paint. -->
+    <script is:inline>
+      (function () {
+        var d = document.documentElement;
+        var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (reduce || 'CSSViewTransitionRule' in window) return; // nativo o sin movimiento
+
+        var KEY = 'vr-nav';
+        try {
+          if (sessionStorage.getItem(KEY)) {
+            sessionStorage.removeItem(KEY);
+            d.classList.add('vr-enter');
+            setTimeout(function () { d.classList.remove('vr-enter'); }, 1000);
+          }
+        } catch (_) {}
+
+        var known = ['about', 'resume', 'services', 'work', 'notes', 'contact', 'atelier'];
+        function chapterOf(path) {
+          var seg = path.replace(/^\/es(?=\/|$)/, '').split('/').filter(Boolean)[0] || '';
+          return known.indexOf(seg) >= 0 ? seg : 'cover';
+        }
+
+        document.addEventListener('click', function (e) {
+          if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+          var a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+          if (!a || a.hasAttribute('download')) return;
+          if (a.target && a.target !== '_self') return;
+          var url = new URL(a.href, location.href);
+          if (url.origin !== location.origin) return;
+          if (!/\/$/.test(url.pathname)) return;                          // solo páginas, no PDFs/PHP
+          if (url.pathname === location.pathname && url.search === location.search) return; // anclas
+          e.preventDefault();
+          try { sessionStorage.setItem(KEY, '1'); } catch (_) {}
+          d.setAttribute('data-vr-leaving', chapterOf(url.pathname));
+          setTimeout(function () { location.href = url.href; }, 400);
+        });
+
+        // Volver con el botón "atrás" (bfcache): limpiar el estado de salida
+        window.addEventListener('pageshow', function (e) {
+          if (e.persisted) { d.removeAttribute('data-vr-leaving'); d.classList.remove('vr-enter'); }
+        });
+      })();
+    </script>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 
     <title>{title}</title>
@@ -76,6 +134,9 @@ const ogImage = new URL('/og-image.jpg', Astro.site).toString();
       gtag('js', new Date());
       gtag('config', 'G-0CYJWVXMWF');
     </script>
+
+    <!-- Extra por página (ej: JSON-LD del Atelier). Uso: <script slot="head" ...> -->
+    <slot name="head" />
   </head>
 
   <body>
